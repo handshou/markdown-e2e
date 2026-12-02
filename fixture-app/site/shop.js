@@ -186,6 +186,7 @@ const shopPageSetup = {
 
     setTimeout(() => {
       document.getElementById("orders-loading").remove();
+      document.getElementById("orders-table").removeAttribute("aria-busy");
       for (const order of SHOP_ORDERS) {
         const row = document.createElement("tr");
         addCell(row, order.number);

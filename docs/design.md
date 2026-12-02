@@ -45,6 +45,7 @@ app: shop
 - The top-level numbered items are the steps. Bullets beneath a step that begin `Expect:` are its expected outcomes.
 - The file is parsed without the LLM. Each step has a hash of its own text and expectations.
 - Quoted text is literal: the runner checks that every quoted string in an expectation appears in the saved check for it.
+- Unquoted expectations are held to their own words too. A check may only look for text made of words the expectation (or its step) uses, and every number and capitalised word in the expectation must appear in a check. So "a welcome back message for Bob" can never be saved as a check for "Welcome back, Ada", and cannot be weakened to "Welcome back". A check that passes on absence is allowed only when the expectation speaks of absence. These rules are applied when a step is interpreted and again on every replay, with no LLM.
 - Credentials are named, never written out: "enter the test user's email". The LLM is given the names of the available secrets, not their values, and secret values are removed from page content before it is sent to the LLM.
 
 ## Script format
@@ -144,7 +145,23 @@ Menus the page draws itself are recorded like any other element. The browser's n
 | passed | Replayed from the saved script |
 | discovered | Interpreted for the first time and saved |
 | passed with changes | A saved element was re-found; old and new shown |
-| failed | An expectation did not hold, or the step could not be interpreted |
+| failed | See the failure kinds below |
+| not run | An earlier step of the same spec failed, so this one was not attempted |
+
+A spec stops at its first failed step; the next spec still runs.
+
+A failed step says which kind of failure it was:
+
+| Failure kind | Meaning |
+|---|---|
+| expectation not met | A check did not hold within the wait |
+| saved element missing | An action's element was not found, and was not or could not be re-found |
+| action failed | The element was found but the action could not be performed on it |
+| no saved script entry | The step has no entry and the run does not use the LLM |
+| step could not be interpreted | The LLM's attempts were all rejected |
+| saved check does not match the expectation | The script file's check no longer says what the spec says; nothing is run |
+
+When a check or an element lookup runs out of time, the runner looks at the page once more and records whether it had settled (loaded, no requests in flight, nothing marked busy, not changing) or was still changing. A settled page is a wrong page; a page still changing may only be a slow one. Both are failures with exit 1, and the report says which.
 
 A run also ends as an environment error when the app is unreachable or the LLM provider is unavailable. That is never reported as a test failure, and a test failure is never reported as an environment error.
 
@@ -152,12 +169,12 @@ A run also ends as an environment error when the app is unreachable or the LLM p
 |---|---|
 | 0 | All steps passed, discovered or passed with changes |
 | 1 | At least one step failed |
-| 2 | Usage or configuration error |
+| 2 | Usage or configuration error, including a spec or script file that does not parse |
 | 3 | Environment error |
 
 `--strict` makes passed with changes and discovered exit 1, for CI.
 
-The report is printed for people and saved as JSON, with the number of LLM calls per step.
+The report is printed for people and saved as JSON under `.runs/` in the project directory (or where `--report` says), with the number of LLM calls per step. `--json` prints the JSON instead.
 
 ## Credentials
 
