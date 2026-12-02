@@ -86,12 +86,6 @@
   },
   "overrides": [
     {
-      "files": ["fixture-app/serve-fixture-app.ts"],
-      "rules": {
-        "typescript/no-misused-promises": "off"
-      }
-    },
-    {
       "files": ["packages/runner/src/saved-step-replay.ts"],
       "rules": {
         "oxc/no-accumulating-spread": "off"

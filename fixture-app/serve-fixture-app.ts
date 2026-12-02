@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { createServer, type Server } from "node:http";
+import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +30,23 @@ function resolveFixtureSiteFile(pathname: string): string | undefined {
   return fixtureSiteFileByRoute[pathname];
 }
 
+async function sendFixtureSiteFile(response: ServerResponse, fileName: string): Promise<void> {
+  let body: Buffer;
+  try {
+    body = await readFile(join(fixtureSiteDirectory, fileName));
+  } catch {
+    response.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
+    response.end("Fixture app page could not be read");
+    return;
+  }
+  const extension = fileName.split(".").pop() ?? "html";
+  response.writeHead(200, {
+    "content-type": contentTypeByExtension[extension] ?? "application/octet-stream",
+    "cache-control": "no-store",
+  });
+  response.end(body);
+}
+
 export type RunningFixtureApp = {
   baseUrl: string;
   port: number;
@@ -37,7 +54,7 @@ export type RunningFixtureApp = {
 };
 
 export async function startFixtureAppServer(options: { port: number }): Promise<RunningFixtureApp> {
-  const server: Server = createServer(async (request, response) => {
+  const server: Server = createServer((request, response) => {
     const pathname = new URL(request.url ?? "/", "http://fixture.invalid").pathname;
     const fileName = resolveFixtureSiteFile(pathname);
     if (!fileName) {
@@ -45,13 +62,7 @@ export async function startFixtureAppServer(options: { port: number }): Promise<
       response.end("Fixture app page not found");
       return;
     }
-    const body = await readFile(join(fixtureSiteDirectory, fileName));
-    const extension = fileName.split(".").pop() ?? "html";
-    response.writeHead(200, {
-      "content-type": contentTypeByExtension[extension] ?? "application/octet-stream",
-      "cache-control": "no-store",
-    });
-    response.end(body);
+    void sendFixtureSiteFile(response, fileName);
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
