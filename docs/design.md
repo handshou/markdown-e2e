@@ -31,8 +31,9 @@ This repository holds the runner and a small fixture app with example specs. Spe
 
 ```markdown
 ---
-app: shop
----
+
+## app: shop
+
 # Add a product to the basket
 
 1. Open the product list and click "Blue mug".
@@ -49,19 +50,35 @@ app: shop
 
 ## Script format
 
-One entry per step, keyed by the step's hash:
+One file per spec, with one entry per step, keyed by the step's hash:
 
 ```json
 {
-  "stepHash": "9f2c…",
-  "actions": [{ "kind": "click", "locator": { "role": "link", "name": "Blue mug" } }],
-  "checks": [{ "kind": "visible", "locator": { "role": "heading", "name": "Blue mug" } }]
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "stepHash": "9f2c0a41d3b7e685",
+      "stepText": "Click \"Add to basket\".",
+      "actions": [{ "kind": "click", "locator": { "role": "button", "name": "Add to basket" } }],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": { "role": "status", "name": "1 item", "nameMatch": "contains" }
+        }
+      ]
+    }
+  ]
 }
 ```
 
-- Locators are role and accessible name first, then test id, then visible text. No CSS paths or XPath.
-- A locator may match on part of a name and may be narrowed by contained text, so a table row is saved as "the row containing Blue mug and £8.00", not as all of its cells joined together.
-- Editing a step changes its hash, so only that step is rediscovered. Entries for unchanged steps are kept.
+- Locators are role and accessible name first, then test id, then visible text. No CSS paths or XPath; the schema rejects unknown fields.
+- A locator may match on part of a name (`nameMatch: "contains"`), may be narrowed by contained text (`containing`), and may be scoped to an enclosing element (`within`). A table row is saved as "the row containing Blue mug and £8.00", not as all of its cells joined together.
+- Actions: `navigate` (a path on the app under test, never another site), `click`, `fill` (a literal `value` or the name of a `secret`), `select`, `check`, `uncheck`, `hover`, `press`.
+- Checks: `visible`, `hidden`, `count`, `value`, `url`. Each names the expectation it stands for by its position under the step, so every expectation must have at least one check.
+- `stepText` is there for people reading the file and its diffs; only `stepHash` is used for matching.
+- The hash covers the step's text and expectations with whitespace collapsed, so re-wrapping a line does not change it. Editing a step's words changes its hash, so only that step is rediscovered. Entries for unchanged steps are kept as they are.
+- The file may be formatted by hand; it is validated by schema, not by checksum.
 
 ## How a run works
 
@@ -82,20 +99,20 @@ Every wait has a configurable timeout, per app, with a default generous enough f
 
 **Element finder:** given a step and the live page, return actions and durable locators.
 
-| Finder | Scope at first build |
-|---|---|
-| `playwright-snapshot` (default) | Full: reads Playwright's accessibility snapshot of the page |
-| `cua-driver` | Light scaffold: attaches to the same browser over the Chrome DevTools Protocol and implements the interface. Headed runs on macOS only. Intended for what the snapshot misses, such as a map canvas |
+| Finder                          | Scope at first build                                                                                                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `playwright-snapshot` (default) | Full: reads Playwright's accessibility snapshot of the page                                                                                                                                         |
+| `cua-driver`                    | Light scaffold: attaches to the same browser over the Chrome DevTools Protocol and implements the interface. Headed runs on macOS only. Intended for what the snapshot misses, such as a map canvas |
 
 Playwright always does the replay and the saving, whichever finder found the element.
 
 **LLM provider:** given a prompt and a JSON schema, return structured output.
 
-| Provider | How it authenticates |
-|---|---|
+| Provider               | How it authenticates                                                  |
+| ---------------------- | --------------------------------------------------------------------- |
 | `claude-cli` (default) | The machine's existing `claude` login. Called with all tools disabled |
-| `anthropic-api` | `ANTHROPIC_API_KEY` in `.env.local` |
-| `codex-cli` (later) | The machine's `codex` login |
+| `anthropic-api`        | `ANTHROPIC_API_KEY` in `.env.local`                                   |
+| `codex-cli` (later)    | The machine's `codex` login                                           |
 
 Both are chosen in the project config, or with `--provider` and `--finder`.
 
@@ -123,21 +140,21 @@ Menus the page draws itself are recorded like any other element. The browser's n
 
 ## Report
 
-| Step status | Meaning |
-|---|---|
-| passed | Replayed from the saved script |
-| discovered | Interpreted for the first time and saved |
-| passed with changes | A saved element was re-found; old and new shown |
-| failed | An expectation did not hold, or the step could not be interpreted |
+| Step status         | Meaning                                                           |
+| ------------------- | ----------------------------------------------------------------- |
+| passed              | Replayed from the saved script                                    |
+| discovered          | Interpreted for the first time and saved                          |
+| passed with changes | A saved element was re-found; old and new shown                   |
+| failed              | An expectation did not hold, or the step could not be interpreted |
 
 A run also ends as an environment error when the app is unreachable or the LLM provider is unavailable. That is never reported as a test failure, and a test failure is never reported as an environment error.
 
-| Exit code | Meaning |
-|---|---|
-| 0 | All steps passed, discovered or passed with changes |
-| 1 | At least one step failed |
-| 2 | Usage or configuration error |
-| 3 | Environment error |
+| Exit code | Meaning                                             |
+| --------- | --------------------------------------------------- |
+| 0         | All steps passed, discovered or passed with changes |
+| 1         | At least one step failed                            |
+| 2         | Usage or configuration error                        |
+| 3         | Environment error                                   |
 
 `--strict` makes passed with changes and discovered exit 1, for CI.
 

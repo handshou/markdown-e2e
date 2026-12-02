@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Home · Corner Shop</title>
+    <link rel="stylesheet" href="/shop.css" />
+  </head>
+  <body data-page="home">
+    <header>
+      <p class="shop-name">Corner Shop</p>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/products">Products</a>
+        <a href="/basket">Basket</a>
+        <a href="/orders">Your orders</a>
+        <a href="/sign-in" data-signed-out-only>Sign in</a>
+        <a href="/account" data-signed-in-only hidden>Account</a>
+      </nav>
+      <p role="status" id="basket-status">Basket: 0 items</p>
+    </header>
+    <main>
+      <h1>Corner Shop</h1>
+      <p>Mugs, teapots and bowls, made up for testing.</p>
+      <p><a href="/products">Browse the products</a></p>
+    </main>
+    <script src="/shop.js"></script>
+  </body>
+</html>

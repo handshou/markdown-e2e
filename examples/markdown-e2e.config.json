@@ -1,0 +1,20 @@
+{
+  "defaultEnvironment": "local",
+  "apps": {
+    "shop": {
+      "environments": {
+        "local": { "baseUrl": "http://127.0.0.1:4610" }
+      },
+      "elementTimeoutMs": 15000,
+      "secrets": {
+        "SHOP_TEST_USER_EMAIL": "The email address of the shop's test user",
+        "SHOP_TEST_USER_PASSWORD": "The password of the shop's test user"
+      }
+    }
+  },
+  "llm": {
+    "provider": "claude-cli",
+    "callTimeoutMs": 180000
+  },
+  "finder": "playwright-snapshot"
+}

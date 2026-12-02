@@ -1,0 +1,61 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  color: #1d1d1f;
+}
+header {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid #d0d0d5;
+}
+header nav {
+  display: flex;
+  gap: 1rem;
+  flex: 1;
+}
+.shop-name {
+  font-weight: 700;
+}
+main {
+  padding: 1.5rem;
+  max-width: 56rem;
+}
+form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 20rem;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #e3e3e8;
+}
+td {
+  position: relative;
+}
+[role="menu"] {
+  position: absolute;
+  z-index: 1;
+  background: #fff;
+  border: 1px solid #b8b8c0;
+  padding: 0.25rem;
+  display: grid;
+  min-width: 10rem;
+}
+[role="menuitem"] {
+  background: none;
+  border: 0;
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+}
+[role="alert"] {
+  color: #a40e26;
+}

@@ -1,0 +1,17 @@
+{
+  "name": "markdown-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "markdown-e2e": "./src/markdown-e2e-cli.ts"
+  },
+  "dependencies": {
+    "@markdown-e2e/credentials": "workspace:*",
+    "@markdown-e2e/element-finder": "workspace:*",
+    "@markdown-e2e/llm-provider": "workspace:*",
+    "@markdown-e2e/spec-format": "workspace:*",
+    "playwright": "1.61.0",
+    "zod": "^4.0.0"
+  }
+}

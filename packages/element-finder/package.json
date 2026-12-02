@@ -1,0 +1,13 @@
+{
+  "name": "@markdown-e2e/element-finder",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@markdown-e2e/llm-provider": "workspace:*",
+    "@markdown-e2e/spec-format": "workspace:*",
+    "playwright": "1.61.0",
+    "zod": "^4.0.0"
+  }
+}

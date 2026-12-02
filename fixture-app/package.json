@@ -1,0 +1,10 @@
+{
+  "name": "@markdown-e2e/fixture-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./serve-fixture-app.ts",
+  "scripts": {
+    "start": "node serve-fixture-app.ts"
+  }
+}

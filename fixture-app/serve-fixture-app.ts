@@ -1,0 +1,76 @@
+import { readFile } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const FIXTURE_APP_DEFAULT_PORT = 4610;
+
+const fixtureSiteDirectory = join(dirname(fileURLToPath(import.meta.url)), "site");
+
+const fixtureSiteFileByRoute: Record<string, string> = {
+  "/": "home.html",
+  "/sign-in": "sign-in.html",
+  "/account": "account.html",
+  "/products": "products.html",
+  "/basket": "basket.html",
+  "/orders": "orders.html",
+  "/shop.js": "shop.js",
+  "/shop.css": "shop.css",
+};
+
+const contentTypeByExtension: Record<string, string> = {
+  html: "text/html; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  css: "text/css; charset=utf-8",
+};
+
+function resolveFixtureSiteFile(pathname: string): string | undefined {
+  if (/^\/products\/[a-z-]+$/.test(pathname)) return "product.html";
+  return fixtureSiteFileByRoute[pathname];
+}
+
+export type RunningFixtureApp = {
+  baseUrl: string;
+  port: number;
+  stop: () => Promise<void>;
+};
+
+export async function startFixtureAppServer(options: { port: number }): Promise<RunningFixtureApp> {
+  const server: Server = createServer(async (request, response) => {
+    const pathname = new URL(request.url ?? "/", "http://fixture.invalid").pathname;
+    const fileName = resolveFixtureSiteFile(pathname);
+    if (!fileName) {
+      response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+      response.end("Fixture app page not found");
+      return;
+    }
+    const body = await readFile(join(fixtureSiteDirectory, fileName));
+    const extension = fileName.split(".").pop() ?? "html";
+    response.writeHead(200, {
+      "content-type": contentTypeByExtension[extension] ?? "application/octet-stream",
+      "cache-control": "no-store",
+    });
+    response.end(body);
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(options.port, "127.0.0.1", resolve);
+  });
+  const port = (server.address() as AddressInfo).port;
+  return {
+    baseUrl: `http://127.0.0.1:${port}`,
+    port,
+    stop: () =>
+      new Promise<void>((resolve, reject) => {
+        server.closeAllConnections();
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+  };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const port = Number(process.env.FIXTURE_APP_PORT ?? FIXTURE_APP_DEFAULT_PORT);
+  const running = await startFixtureAppServer({ port });
+  console.log(`Fixture shop is serving on ${running.baseUrl}`);
+}

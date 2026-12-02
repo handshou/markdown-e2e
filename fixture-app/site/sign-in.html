@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in · Corner Shop</title>
+    <link rel="stylesheet" href="/shop.css" />
+  </head>
+  <body data-page="sign-in">
+    <header>
+      <p class="shop-name">Corner Shop</p>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/products">Products</a>
+        <a href="/basket">Basket</a>
+        <a href="/orders">Your orders</a>
+        <a href="/sign-in" data-signed-out-only>Sign in</a>
+        <a href="/account" data-signed-in-only hidden>Account</a>
+      </nav>
+      <p role="status" id="basket-status">Basket: 0 items</p>
+    </header>
+    <main>
+      <h1>Sign in</h1>
+      <form id="sign-in-form" aria-label="Sign in" novalidate>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" />
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" />
+        <button type="submit">Sign in</button>
+      </form>
+      <p role="alert" id="sign-in-error" hidden></p>
+    </main>
+    <script src="/shop.js"></script>
+  </body>
+</html>
