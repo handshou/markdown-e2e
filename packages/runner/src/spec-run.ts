@@ -141,6 +141,7 @@ export async function runSpecFile(input: SpecRunInput): Promise<SpecReport> {
       trackInFlightRequests(page);
       const context: StepRunContext = {
         page,
+        projectDirectory: input.projectDirectory,
         baseUrl: app.baseUrl,
         elementTimeoutMs: app.elementTimeoutMs,
         secrets,

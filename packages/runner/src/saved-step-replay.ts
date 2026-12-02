@@ -1,5 +1,6 @@
 import {
   findExpectationBindingProblems,
+  findUploadFileBindingProblems,
   type SavedStepEntry,
   type ScriptAction,
   type SpecStep,
@@ -74,6 +75,17 @@ export async function replaySavedStep(
       failure: {
         kind: "saved-check-does-not-match-expectation",
         message: bindingProblems.join(" "),
+      },
+    };
+  }
+
+  const uploadFileProblems = findUploadFileBindingProblems(step, savedEntry.actions);
+  if (uploadFileProblems.length > 0) {
+    return {
+      status: "failed",
+      failure: {
+        kind: "saved-upload-file-not-named-by-step",
+        message: uploadFileProblems.join(" "),
       },
     };
   }

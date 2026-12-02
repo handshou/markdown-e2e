@@ -75,6 +75,16 @@ async function showGiftWrapOptionIfSwitchedOn() {
   document.getElementById("gift-wrap-option").hidden = false;
 }
 
+function countCsvDataRows(csvText) {
+  const lines = csvText.split(/\r?\n/).filter((line) => line.trim() !== "");
+  return Math.max(lines.length - 1, 0);
+}
+
+async function showImportedFile(file, message, singular, plural) {
+  const rowCount = countCsvDataRows(await file.text());
+  message.textContent = `${rowCount} ${rowCount === 1 ? singular : plural} read from ${file.name}`;
+}
+
 function addCell(row, text) {
   const cell = document.createElement("td");
   cell.textContent = text;
@@ -171,6 +181,32 @@ const shopPageSetup = {
       total.hidden = false;
       void showGiftWrapOptionIfSwitchedOn();
     }, BASKET_ROWS_DELAY_MS);
+  },
+
+  "import-orders"() {
+    const ordersInput = document.getElementById("orders-file-input");
+    const ordersMessage = document.getElementById("orders-import-message");
+    ordersInput.addEventListener("change", () => {
+      const file = ordersInput.files[0];
+      if (file) void showImportedFile(file, ordersMessage, "order was", "orders were");
+    });
+
+    const returnsInput = document.getElementById("returns-file-input");
+    const returnsDropArea = document.getElementById("returns-drop-area");
+    const returnsMessage = document.getElementById("returns-import-message");
+    const showReturnsFile = (file) => {
+      if (file) void showImportedFile(file, returnsMessage, "return was", "returns were");
+    };
+    returnsDropArea.addEventListener("click", () => returnsInput.click());
+    returnsDropArea.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") returnsInput.click();
+    });
+    returnsDropArea.addEventListener("dragover", (event) => event.preventDefault());
+    returnsDropArea.addEventListener("drop", (event) => {
+      event.preventDefault();
+      showReturnsFile(event.dataTransfer.files[0]);
+    });
+    returnsInput.addEventListener("change", () => showReturnsFile(returnsInput.files[0]));
   },
 
   orders() {

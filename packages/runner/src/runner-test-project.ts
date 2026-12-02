@@ -117,6 +117,46 @@ export const HAND_WRITTEN_EXAMPLE_SCRIPTS: Record<string, HandWrittenStepEntry[]
       ],
     },
   ],
+  "import-orders": [
+    {
+      actions: [{ kind: "click", locator: { role: "link", name: "Import" } }],
+      checks: [
+        { kind: "visible", expectation: 1, locator: { role: "heading", name: "Import orders" } },
+      ],
+    },
+    {
+      actions: [
+        {
+          kind: "upload",
+          locator: { role: "button", name: "Orders file" },
+          file: "upload-files/orders.csv",
+        },
+      ],
+      checks: [
+        {
+          kind: "visible",
+          expectation: 1,
+          locator: { role: "status", containing: ["3 orders were read from", "orders.csv"] },
+        },
+      ],
+    },
+    {
+      actions: [
+        {
+          kind: "upload",
+          locator: { role: "button", name: "returns file", nameMatch: "contains" },
+          file: "upload-files/returns.csv",
+        },
+      ],
+      checks: [
+        {
+          kind: "visible",
+          expectation: 1,
+          locator: { role: "status", containing: ["2 returns were read from", "returns.csv"] },
+        },
+      ],
+    },
+  ],
   "cancel-an-order": [
     {
       actions: SIGN_IN_ACTIONS,
@@ -170,11 +210,15 @@ export async function createRunnerTestProject(options: {
   baseUrl: string;
   switchesDirectory: string;
   elementTimeoutMs?: number;
+  withCommittedExampleScripts?: boolean;
 }): Promise<RunnerTestProject> {
   const projectDirectory = await mkdtemp(join(tmpdir(), "markdown-e2e-project-"));
   await cp(join(examplesDirectory, "specs"), join(projectDirectory, "specs"), {
     recursive: true,
-    filter: (source) => !source.endsWith(".script.json"),
+    filter: (source) => options.withCommittedExampleScripts || !source.endsWith(".script.json"),
+  });
+  await cp(join(examplesDirectory, "upload-files"), join(projectDirectory, "upload-files"), {
+    recursive: true,
   });
   await cp(join(examplesDirectory, "template.env.local"), join(projectDirectory, ".env.local"));
   const config = JSON.parse(

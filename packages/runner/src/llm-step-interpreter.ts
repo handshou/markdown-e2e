@@ -1,6 +1,7 @@
 import type { ElementFinder } from "@markdown-e2e/element-finder";
 import {
   findExpectationBindingProblems,
+  findUploadFileBindingProblems,
   listCheckClaimWords,
   listExpectationWordsNotChecked,
   type ScriptAction,
@@ -176,6 +177,7 @@ export function createLlmStepInterpreter(options: {
         const { actions, checks, needsAnotherLook } = proposed.proposal;
         const staticProblems = [
           ...listUnknownSecretProblems(actions, context),
+          ...findUploadFileBindingProblems(step, actions),
           ...(needsAnotherLook && actions.length === 0
             ? ["You asked for another look without returning any action to perform first."]
             : []),

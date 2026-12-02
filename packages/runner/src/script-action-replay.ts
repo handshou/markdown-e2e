@@ -4,9 +4,11 @@ import type { Page } from "playwright";
 import { waitForSingleVisibleElement } from "./element-wait.ts";
 import { describeElementLocator } from "./playwright-element-locator.ts";
 import { EnvironmentError } from "./run-errors.ts";
+import { resolveUploadFileInsideProject } from "./upload-file-in-project.ts";
 
 export type ActionReplayContext = {
   page: Page;
+  projectDirectory: string;
   baseUrl: string;
   elementTimeoutMs: number;
   secrets: ProjectSecrets;
@@ -27,6 +29,8 @@ export function describeScriptAction(action: ScriptAction): string {
       }`;
     case "select":
       return `select "${action.option}" in ${describeElementLocator(action.locator)}`;
+    case "upload":
+      return `upload ${action.file} through ${describeElementLocator(action.locator)}`;
     case "press":
       return action.locator
         ? `press ${action.key} on ${describeElementLocator(action.locator)}`
@@ -67,6 +71,12 @@ export async function performScriptAction(
 
   const locator = action.locator;
   if (!locator) return { outcome: "action-failed", message: "the action has no element" };
+  let uploadFilePath = "";
+  if (action.kind === "upload") {
+    const resolved = await resolveUploadFileInsideProject(context.projectDirectory, action.file);
+    if (!resolved.allowed) return { outcome: "action-failed", message: resolved.reason };
+    uploadFilePath = resolved.absolutePath;
+  }
   const waited = await waitForSingleVisibleElement(page, locator, elementTimeoutMs);
   if (!waited.found) return { outcome: "element-not-found", matchCount: waited.matchCount };
   const element = waited.element;
@@ -104,6 +114,14 @@ export async function performScriptAction(
       case "press":
         await element.press(action.key, timeout);
         break;
+      case "upload": {
+        const [fileChooser] = await Promise.all([
+          page.waitForEvent("filechooser", timeout),
+          element.click(timeout),
+        ]);
+        await fileChooser.setFiles(uploadFilePath, timeout);
+        break;
+      }
     }
   } catch (error) {
     if (error instanceof Error && error.name === "SecretValueMissingError") throw error;

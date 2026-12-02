@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "stepHash": "3b35d7723dcf4714",
+      "stepText": "Open the import page.",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Import",
+            "within": {
+              "role": "navigation",
+              "name": "Main"
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "heading",
+            "name": "Import orders"
+          }
+        }
+      ]
+    },
+    {
+      "stepHash": "abeb9f1fe3911d68",
+      "stepText": "Choose the file \"upload-files/orders.csv\" as the orders file.",
+      "actions": [
+        {
+          "kind": "upload",
+          "locator": {
+            "role": "button",
+            "name": "Orders file"
+          },
+          "file": "upload-files/orders.csv"
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "status",
+            "containing": [
+              "3",
+              "orders.csv"
+            ],
+            "within": {
+              "role": "region",
+              "name": "Orders"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "stepHash": "07c40acfb35196b2",
+      "stepText": "Choose the file `upload-files/returns.csv` in the returns drop area.",
+      "actions": [
+        {
+          "kind": "upload",
+          "locator": {
+            "role": "button",
+            "name": "Drop a returns file here, or click to choose one"
+          },
+          "file": "upload-files/returns.csv"
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "status",
+            "containing": [
+              "2 returns",
+              "returns.csv"
+            ],
+            "within": {
+              "role": "region",
+              "name": "Returns"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

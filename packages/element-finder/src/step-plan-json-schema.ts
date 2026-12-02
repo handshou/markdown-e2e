@@ -43,7 +43,17 @@ export const STEP_PLAN_JSON_SCHEMA = {
         properties: {
           kind: {
             type: "string",
-            enum: ["navigate", "click", "fill", "select", "check", "uncheck", "hover", "press"],
+            enum: [
+              "navigate",
+              "click",
+              "fill",
+              "select",
+              "check",
+              "uncheck",
+              "hover",
+              "press",
+              "upload",
+            ],
           },
           locator: locatorJsonSchema,
           path: { type: "string", description: "navigate only: a path starting with /" },
@@ -51,6 +61,10 @@ export const STEP_PLAN_JSON_SCHEMA = {
           secret: { type: "string", description: "fill only: the NAME of an available secret" },
           option: { type: "string", description: "select only: the option's label" },
           key: { type: "string", description: "press only: a key such as Enter" },
+          file: {
+            type: "string",
+            description: "upload only: the file path exactly as the step writes it",
+          },
         },
         required: ["kind"],
         additionalProperties: false,

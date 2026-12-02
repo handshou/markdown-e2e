@@ -28,6 +28,15 @@ node fixture-app/fixture-shop-switch.ts gift-wrap off
 pnpm markdown-e2e run examples/specs/shop/gift-wrap-the-basket.md --no-llm
 ```
 
+`import-orders.md` uploads two made-up CSV files from `examples/upload-files/`, one through a plain file input and one through a drop area that opens the file chooser. A step names the file by its path inside the project directory, in quotes or backticks:
+
+```markdown
+2. Choose the file "upload-files/orders.csv" as the orders file.
+   - Expect: a message saying 3 orders were read from "orders.csv".
+```
+
+The runner uploads only a file the step names, only from inside the project directory, and stops with an environment error (exit 3) when the file is missing.
+
 ## Develop
 
 ```sh

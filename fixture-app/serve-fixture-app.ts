@@ -21,6 +21,7 @@ const fixtureSiteFileByRoute: Record<string, string> = {
   "/products": "products.html",
   "/basket": "basket.html",
   "/orders": "orders.html",
+  "/import-orders": "import-orders.html",
   "/shop.js": "shop.js",
   "/shop.css": "shop.css",
 };

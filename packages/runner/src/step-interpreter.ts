@@ -5,6 +5,7 @@ import type { SavedElementChange, StepFailure } from "./run-report.ts";
 
 export type StepRunContext = {
   page: Page;
+  projectDirectory: string;
   baseUrl: string;
   elementTimeoutMs: number;
   secrets: ProjectSecrets;

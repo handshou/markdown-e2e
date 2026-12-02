@@ -59,3 +59,9 @@ td {
 [role="alert"] {
   color: #a40e26;
 }
+.file-drop-area {
+  border: 2px dashed #b8b8c0;
+  padding: 1.5rem;
+  max-width: 24rem;
+  cursor: pointer;
+}

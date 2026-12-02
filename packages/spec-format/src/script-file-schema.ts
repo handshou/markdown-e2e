@@ -63,6 +63,24 @@ const sameOriginPathSchema = z
   .string()
   .regex(/^\/(?!\/)/, "a path must start with a single / and stay on the app under test");
 
+export function describeProjectRelativeFilePathProblem(filePath: string): string | undefined {
+  if (/^[/\\~]|^[A-Za-z]:/.test(filePath)) {
+    return "a file path must be relative to the project directory, not absolute";
+  }
+  if (filePath.split(/[/\\]/).includes("..")) {
+    return "a file path must stay inside the project directory, without ..";
+  }
+  return undefined;
+}
+
+const projectRelativeFilePathSchema = z
+  .string()
+  .min(1)
+  .superRefine((filePath, context) => {
+    const problem = describeProjectRelativeFilePathProblem(filePath);
+    if (problem) context.addIssue({ code: "custom", message: problem });
+  });
+
 const fillActionSchema = z
   .strictObject({
     kind: z.literal("fill"),
@@ -88,6 +106,11 @@ export const scriptActionSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("check"), locator: elementLocatorSchema }),
   z.strictObject({ kind: z.literal("uncheck"), locator: elementLocatorSchema }),
   z.strictObject({ kind: z.literal("hover"), locator: elementLocatorSchema }),
+  z.strictObject({
+    kind: z.literal("upload"),
+    locator: elementLocatorSchema,
+    file: projectRelativeFilePathSchema,
+  }),
   z.strictObject({
     kind: z.literal("press"),
     key: z.string().min(1),

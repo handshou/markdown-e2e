@@ -16,14 +16,20 @@ afterAll(async () => {
 });
 
 describe("fixture app server", () => {
-  it.each(["/", "/sign-in", "/products", "/products/blue-mug", "/basket", "/orders", "/account"])(
-    "serves %s",
-    async (route) => {
-      const response = await fetch(`${fixtureApp.baseUrl}${route}`);
-      expect(response.status).toBe(200);
-      expect(await response.text()).toContain("Corner Shop");
-    },
-  );
+  it.each([
+    "/",
+    "/sign-in",
+    "/products",
+    "/products/blue-mug",
+    "/basket",
+    "/orders",
+    "/import-orders",
+    "/account",
+  ])("serves %s", async (route) => {
+    const response = await fetch(`${fixtureApp.baseUrl}${route}`);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("Corner Shop");
+  });
 
   it("answers 404 for a page that does not exist", async () => {
     expect((await fetch(`${fixtureApp.baseUrl}/nowhere`)).status).toBe(404);

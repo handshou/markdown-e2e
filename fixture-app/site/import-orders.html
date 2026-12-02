@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Import orders · Corner Shop</title>
+    <link rel="stylesheet" href="/shop.css" />
+  </head>
+  <body data-page="import-orders">
+    <header>
+      <p class="shop-name">Corner Shop</p>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/products">Products</a>
+        <a href="/basket">Basket</a>
+        <a href="/orders">Your orders</a>
+        <a href="/import-orders">Import</a>
+        <a href="/sign-in" data-signed-out-only>Sign in</a>
+        <a href="/account" data-signed-in-only hidden>Account</a>
+      </nav>
+      <p role="status" id="basket-status">Basket: 0 items</p>
+    </header>
+    <main>
+      <h1>Import orders</h1>
+      <section aria-labelledby="orders-import-heading">
+        <h2 id="orders-import-heading">Orders</h2>
+        <p>
+          <label for="orders-file-input">Orders file</label>
+          <input type="file" id="orders-file-input" accept=".csv" />
+        </p>
+        <p role="status" id="orders-import-message"></p>
+      </section>
+      <section aria-labelledby="returns-import-heading">
+        <h2 id="returns-import-heading">Returns</h2>
+        <div class="file-drop-area" id="returns-drop-area" role="button" tabindex="0">
+          Drop a returns file here, or click to choose one
+        </div>
+        <input type="file" id="returns-file-input" accept=".csv" hidden />
+        <p role="status" id="returns-import-message"></p>
+      </section>
+    </main>
+    <script src="/shop.js"></script>
+  </body>
+</html>

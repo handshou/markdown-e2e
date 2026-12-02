@@ -37,6 +37,13 @@ function scriptJsonWithLocator(locator: unknown): string {
   });
 }
 
+function scriptJsonWithAction(action: unknown): string {
+  return JSON.stringify({
+    schemaVersion: 1,
+    steps: [{ ...scriptFile.steps[0], actions: [action] }],
+  });
+}
+
 describe("script file schema", () => {
   it("round-trips through its own serialisation byte for byte", () => {
     const serialized = serializeScriptFile(scriptFile);
@@ -86,6 +93,51 @@ describe("script file schema", () => {
       ],
     });
     expect(() => parseScriptFileJson(both, "x")).toThrow(/exactly one of value or secret/);
+  });
+
+  it("accepts an upload of a file named by a path inside the project", () => {
+    const upload = scriptJsonWithAction({
+      kind: "upload",
+      locator: { role: "button", name: "Orders file" },
+      file: "upload-files/orders.csv",
+    });
+    expect(parseScriptFileJson(upload, "x").steps[0]?.actions).toEqual([
+      {
+        kind: "upload",
+        locator: { role: "button", name: "Orders file" },
+        file: "upload-files/orders.csv",
+      },
+    ]);
+  });
+
+  it.each([
+    ["../outside.csv", /without \.\./],
+    ["upload-files/../../outside.csv", /without \.\./],
+    ["upload-files\\..\\..\\outside.csv", /without \.\./],
+    ["/etc/hosts", /not absolute/],
+    ["~/orders.csv", /not absolute/],
+    ["C:\\orders.csv", /not absolute/],
+    ["", /Too small/],
+  ])("rejects an upload of the file path %j", (file, problem) => {
+    const upload = scriptJsonWithAction({
+      kind: "upload",
+      locator: { role: "button", name: "Orders file" },
+      file,
+    });
+    expect(() => parseScriptFileJson(upload, "x")).toThrow(problem);
+  });
+
+  it("rejects an upload with no file, no element, or a field it does not know", () => {
+    const locator = { role: "button", name: "Orders file" };
+    for (const action of [
+      { kind: "upload", locator },
+      { kind: "upload", file: "orders.csv" },
+      { kind: "upload", locator, file: "orders.csv", contents: "a,b" },
+    ]) {
+      expect(() => parseScriptFileJson(scriptJsonWithAction(action), "x")).toThrow(
+        ScriptFileInvalidError,
+      );
+    }
   });
 
   it("puts the script file beside the spec", () => {

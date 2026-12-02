@@ -20,6 +20,7 @@ The runner is a command-line tool. It runs against a project directory, which ho
 
 ```text
 markdown-e2e.config.json    apps, base URLs per environment, timeouts, LLM provider, prerequisite commands
+upload-files/               files that steps upload, in any directory inside the project
 .env.local                  credentials, never committed
 specs/<app>/<flow>.md             written by people
 specs/<app>/<flow>.script.json    written by the runner, committed
@@ -48,6 +49,22 @@ app: shop
 - Quoted text is literal: the runner checks that every quoted string in an expectation appears in the saved check for it.
 - Unquoted expectations are held to their own words too. A check may only look for text made of words the expectation (or its step) uses, and every number and capitalised word in the expectation must appear in a check. So "a welcome back message for Bob" can never be saved as a check for "Welcome back, Ada", and cannot be weakened to "Welcome back". A check that passes on absence is allowed only when the expectation speaks of absence. These rules are applied when a step is interpreted and again on every replay, with no LLM.
 - Credentials are named, never written out: "enter the test user's email". The LLM is given the names of the available secrets, not their values, and secret values are removed from page content before it is sent to the LLM.
+
+## Uploading a file
+
+A step that gives the page a file names it by its path, relative to the project directory, in quotes or backticks:
+
+```text
+2. Choose the file "upload-files/orders.csv" as the orders file.
+   - Expect: a message saying 3 orders were read from "orders.csv".
+```
+
+- The writer says which file and, in plain words, where it goes. No selectors.
+- The file is kept in the project directory, beside the specs, so that the run is the same on every machine.
+- The LLM decides which element takes the file. It does not decide which file: the runner accepts an upload only when its path is, character for character, one that the step's own text writes in quotes or backticks. This is checked when a step is interpreted and again on every replay.
+- The path must stay inside the project directory. An absolute path, or one with `..`, is refused by the script schema. A path that is a link is followed, and refused when it leads outside the project directory.
+- A file that is not there is an environment error (exit 3) that names the path, during discovery and during replay. It is not a failed step: the page was never given anything to judge.
+- The runner never reads the file and never sends its contents to the LLM; the browser reads it. What the page shows after the upload is page content like any other, and is sent as part of the next snapshot, so a page that prints the file's rows shows them to the LLM in a later look.
 
 ## Prerequisites
 
@@ -121,7 +138,8 @@ One file per spec, with one entry per step, keyed by the step's hash:
 
 - Locators are role and accessible name first, then test id, then visible text. No CSS paths or XPath; the schema rejects unknown fields.
 - A locator may match on part of a name (`nameMatch: "contains"`), may be narrowed by contained text (`containing`), and may be scoped to an enclosing element (`within`). A table row is saved as "the row containing Blue mug and £8.00", not as all of its cells joined together.
-- Actions: `navigate` (a path on the app under test, never another site), `click`, `fill` (a literal `value` or the name of a `secret`), `select`, `check`, `uncheck`, `hover`, `press`.
+- Actions: `navigate` (a path on the app under test, never another site), `click`, `fill` (a literal `value` or the name of a `secret`), `select`, `check`, `uncheck`, `hover`, `press`, `upload` (a `file` path inside the project directory; see "Uploading a file").
+- An `upload` is saved in one form for every page shape: the locator is the element a person would click to pick a file, and replay clicks it and gives the file to the file chooser that opens. A visible `<input type="file">` is that element itself (it appears in the accessibility snapshot as a button named by its label). When the input is hidden, the element is the button, label or drop area the page offers in its place. So the script never names a hidden input, needs no CSS selector, and does not change if the page swaps a plain input for a styled drop area with the same name. An element that opens no file chooser when clicked fails as "action failed". A page that takes files only by drag and drop, with nothing to click, is not covered.
 - Checks: `visible`, `hidden`, `count`, `value`, `url`. Each names the expectation it stands for by its position under the step, so every expectation must have at least one check.
 - `stepText` is there for people reading the file and its diffs; only `stepHash` is used for matching.
 - The hash covers the step's text and expectations with whitespace collapsed, so re-wrapping a line does not change it. Editing a step's words changes its hash, so only that step is rediscovered. Entries for unchanged steps are kept as they are.
@@ -143,7 +161,7 @@ A first run with no script is discovery: every step takes path 4.
 Interpreting a step (path 4) in detail:
 
 - The LLM sees only the page as it is now. When a step has several actions and a later one needs an element that appears only after an earlier one (a new page, an opened menu), it returns the actions it can ground, asks for another look, and is shown the page again after they have run. A step gets at most six looks.
-- A proposal is rejected, with the reasons sent back, when it does not fit the schema, names a secret that does not exist, has an action whose locator does not match exactly one visible element, or has checks that break the rules under "Spec format". Two rejections at the same look and the step fails as "could not be interpreted".
+- A proposal is rejected, with the reasons sent back, when it does not fit the schema, names a secret that does not exist, uploads a file the step does not name, has an action whose locator does not match exactly one visible element, or has checks that break the rules under "Spec format". Two rejections at the same look and the step fails as "could not be interpreted".
 - Once the actions have run, the checks are evaluated with the normal wait. If one does not hold, the LLM is asked once whether a locator was wrong. Its corrected checks are accepted only if they are the same checks in the same order, each looking for at least the same words, and a check that ties several texts to one element (a row containing A and B) keeps that element's role. If the corrected checks hold, the step is saved with a note in the report; otherwise the step fails as "expectation not met" with the first failure. This exists because a model sometimes picks the wrong role for the right text; it cannot turn a false expectation into a pass by saying less.
 - What is enforced without trusting the LLM: the words, numbers and quoted strings a check looks for. What rests on the LLM following its instructions: that the kind of element and the relation between texts ("in the same row") match what the expectation means. The report notes any expectation whose saved check leaves out one of its content words.
 
@@ -232,10 +250,11 @@ A failed step says which kind of failure it was:
 | no saved script entry                      | The step has no entry and the run does not use the LLM                    |
 | step could not be interpreted              | The LLM's attempts were all rejected                                      |
 | saved check does not match the expectation | The script file's check no longer says what the spec says; nothing is run |
+| saved upload file is not named by the step | The script file's upload names a file the step does not; nothing is run   |
 
 When a check or an element lookup runs out of time, the runner looks at the page once more and records whether it had settled (loaded, no requests in flight, nothing marked busy, not changing) or was still changing. A settled page is a wrong page; a page still changing may only be a slow one. Both are failures with exit 1, and the report says which.
 
-A run also ends as an environment error when the app is unreachable, the LLM provider is unavailable, or a prerequisite is not met. That is never reported as a test failure, and a test failure is never reported as an environment error.
+A run also ends as an environment error when the app is unreachable, the LLM provider is unavailable, a prerequisite is not met, or a file to upload is missing. That is never reported as a test failure, and a test failure is never reported as an environment error.
 
 | Exit code | Meaning                                                                           |
 | --------- | --------------------------------------------------------------------------------- |
@@ -261,7 +280,7 @@ packages/element-finder/   finder interface; playwright-snapshot (cua-driver lat
 packages/runner/           replay, discovery, re-finding, report, command line (recording later)
 packages/credentials/      secret lookup per environment and app
 fixture-app/               small app the tests run against, with a switch that a command turns on and off
-examples/                  example project: config and specs for the fixture app
+examples/                  example project: config, specs and upload files for the fixture app
 ```
 
 TypeScript, pnpm workspaces, Playwright, oxlint, oxfmt, Vitest.

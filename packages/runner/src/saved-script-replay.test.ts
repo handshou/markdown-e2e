@@ -88,8 +88,8 @@ describe("replaying saved scripts with no LLM", () => {
       createStepInterpreterForRun,
     );
     expect(report.exitCode).toBe(0);
-    expect(report.summary).toMatchObject({ specs: 4, specsPassed: 4, llmCalls: 0 });
-    expect(report.summary.stepsByStatus.passed).toBe(11);
+    expect(report.summary).toMatchObject({ specs: 5, specsPassed: 5, llmCalls: 0 });
+    expect(report.summary.stepsByStatus.passed).toBe(14);
     expect(JSON.parse(await readFile(reportPath, "utf8"))).toEqual(report);
     expect(await project.readScriptText("cancel-an-order")).toBe(scriptBefore);
   });

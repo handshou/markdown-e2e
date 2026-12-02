@@ -17,7 +17,8 @@ export type StepFailureKind =
   | "action-failed"
   | "no-saved-entry"
   | "could-not-interpret"
-  | "saved-check-does-not-match-expectation";
+  | "saved-check-does-not-match-expectation"
+  | "saved-upload-file-not-named-by-step";
 
 export type StepFailure = {
   kind: StepFailureKind;
@@ -164,6 +165,7 @@ const STEP_FAILURE_KIND_LABEL: Record<StepFailureKind, string> = {
   "no-saved-entry": "no saved script entry",
   "could-not-interpret": "step could not be interpreted",
   "saved-check-does-not-match-expectation": "saved check does not match the expectation",
+  "saved-upload-file-not-named-by-step": "saved upload file is not named by the step",
 };
 
 const PREREQUISITE_STATUS_LABEL: Record<PrerequisiteStatus, string> = {
