@@ -154,7 +154,7 @@ export function createLlmStepInterpreter(options: {
           : undefined;
       };
 
-      for (let look = 1; look <= MAXIMUM_LOOKS_PER_STEP; ) {
+      for (let look = 1; look <= MAXIMUM_LOOKS_PER_STEP;) {
         await waitForPageToSettle(
           context.page,
           Math.min(context.elementTimeoutMs, PAGE_SETTLE_WAIT_BEFORE_LOOK_MS),

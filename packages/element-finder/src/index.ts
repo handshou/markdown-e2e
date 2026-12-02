@@ -1,4 +1,4 @@
-export * from "./element-finder-interface.ts";
+export type * from "./element-finder-interface.ts";
 export * from "./element-finder-registry.ts";
 export * from "./page-snapshot-prompt.ts";
 export * from "./playwright-snapshot-finder.ts";

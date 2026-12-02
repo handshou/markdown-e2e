@@ -51,7 +51,7 @@ function runClaudeCli(
   return new Promise((resolve, reject) => {
     const child = spawn(executable, cliArguments, {
       cwd: tmpdir(),
-      env: environment as NodeJS.ProcessEnv,
+      env: environment,
       stdio: ["pipe", "pipe", "pipe"],
     });
     let stdout = "";
@@ -126,7 +126,7 @@ export function createClaudeCliLlmProvider(options: ClaudeCliProviderOptions): L
       if (envelope.is_error || processResult.exitCode !== 0) {
         throw new LlmProviderUnavailableError(
           CLAUDE_CLI_PROVIDER_NAME,
-          `\`${executable}\` reported an error: ${String(envelope.result ?? processResult.stderr).slice(0, 300)}`,
+          `\`${executable}\` reported an error: ${(envelope.result ?? processResult.stderr).slice(0, 300)}`,
         );
       }
       if (envelope.structured_output === undefined || envelope.structured_output === null) {

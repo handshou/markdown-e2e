@@ -105,6 +105,18 @@ function withEntryReplaced(
   });
 }
 
+function serializeEachScriptEntry(scriptText: string): string[] {
+  return (JSON.parse(scriptText).steps as unknown[]).map((entry) => JSON.stringify(entry, null, 2));
+}
+
+async function signInProjectExpecting(oldText: string, newText: string) {
+  const project = await projectWithScript("sign-in");
+  const spec = await readFile(project.specPath("sign-in"), "utf8");
+  expect(spec).toContain(oldText);
+  await project.writeSpec("sign-in", spec.replace(oldText, newText));
+  return project;
+}
+
 describe("discovery", () => {
   it("interprets every step of a spec with no script, saves it, and the script then replays", async () => {
     const project = await createRunnerTestProject({ baseUrl: fixtureApp.baseUrl });
@@ -179,11 +191,9 @@ describe("discovery", () => {
     expect(requests.map((request) => readStepTextFromPrompt(request.prompt))).toEqual([
       'Press the "Add to basket" button.',
     ]);
-    const entryTexts = (text: string) =>
-      (JSON.parse(text).steps as unknown[]).map((entry) => JSON.stringify(entry, null, 2));
     const after = await project.readScriptText("add-to-basket");
-    expect(entryTexts(after)[0]).toBe(entryTexts(before)[0]);
-    expect(entryTexts(after)[2]).toBe(entryTexts(before)[2]);
+    expect(serializeEachScriptEntry(after)[0]).toBe(serializeEachScriptEntry(before)[0]);
+    expect(serializeEachScriptEntry(after)[2]).toBe(serializeEachScriptEntry(before)[2]);
     const linesBefore = before.split("\n");
     const unchangedLines = after.split("\n").filter((line) => linesBefore.includes(line));
     expect(after.split("\n").length - unchangedLines.length).toBe(2);
@@ -234,20 +244,12 @@ describe("discovery", () => {
 });
 
 describe("a false expectation", () => {
-  async function projectExpecting(oldText: string, newText: string) {
-    const project = await projectWithScript("sign-in");
-    const spec = await readFile(project.specPath("sign-in"), "utf8");
-    expect(spec).toContain(oldText);
-    await project.writeSpec("sign-in", spec.replace(oldText, newText));
-    return project;
-  }
-
   const signInSecondStep = (
     HAND_WRITTEN_EXAMPLE_SCRIPTS["sign-in"] as HandWrittenStepEntry[]
   )[1] as HandWrittenStepEntry;
 
   it("fails when the LLM offers a check for what the page shows instead of what was expected", async () => {
-    const project = await projectExpecting("message for Ada", "message for Bob");
+    const project = await signInProjectExpecting("message for Ada", "message for Bob");
     const before = await project.readScriptText("sign-in");
     const { report, requests } = await runWithFakeLlm(project, "sign-in", () => ({
       actions: signInSecondStep.actions,
@@ -263,7 +265,7 @@ describe("a false expectation", () => {
   });
 
   it("fails as an expectation not met when the LLM writes the check honestly", async () => {
-    const project = await projectExpecting("message for Ada", "message for Bob");
+    const project = await signInProjectExpecting("message for Ada", "message for Bob");
     const before = await project.readScriptText("sign-in");
     const honestChecks = [
       { kind: "visible", expectation: 1, locator: { role: "heading", name: "Welcome back, Bob" } },
@@ -284,7 +286,7 @@ describe("a false expectation", () => {
   });
 
   it("does not accept a second set of checks that says less than the first", async () => {
-    const project = await projectExpecting(
+    const project = await signInProjectExpecting(
       "there is a button to sign out",
       "there is a button to sign out of everything",
     );
