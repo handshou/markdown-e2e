@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "stepHash": "f35cb9975df1ac54",
+      "stepText": "Open the product list and click \"Blue mug\".",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Products",
+            "within": {
+              "role": "navigation",
+              "name": "Main"
+            }
+          }
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Blue mug",
+            "within": {
+              "role": "list",
+              "name": "Products"
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "heading",
+            "name": "Blue mug"
+          }
+        }
+      ]
+    },
+    {
+      "stepHash": "409b6a7ecdf01426",
+      "stepText": "Click \"Add to basket\".",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Add to basket"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "status",
+            "containing": [
+              "basket",
+              "1 item"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "stepHash": "bde1214fddeb2ad5",
+      "stepText": "Go to the basket.",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Basket",
+            "within": {
+              "role": "navigation",
+              "name": "Main"
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "row",
+            "containing": [
+              "Blue mug",
+              "£8.00"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

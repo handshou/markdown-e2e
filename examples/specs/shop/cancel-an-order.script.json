@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "stepHash": "8699bb9362bd5e86",
+      "stepText": "Sign in as the test user.",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Sign in"
+          }
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "role": "textbox",
+            "name": "Email"
+          },
+          "secret": "SHOP_TEST_USER_EMAIL"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "secret": "SHOP_TEST_USER_PASSWORD"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Sign in",
+            "within": {
+              "role": "form",
+              "name": "Sign in"
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "text": "welcome back",
+            "textMatch": "contains"
+          }
+        }
+      ]
+    },
+    {
+      "stepHash": "a5fcf7f6612565db",
+      "stepText": "Open your orders.",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Your orders",
+            "within": {
+              "role": "navigation",
+              "name": "Main"
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "row",
+            "containing": [
+              "1042",
+              "Processing"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "stepHash": "a9b42b32694c9928",
+      "stepText": "Open the actions menu for order 1042 and choose Cancel order.",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Actions",
+            "within": {
+              "role": "row",
+              "containing": [
+                "1042"
+              ]
+            }
+          }
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "menuitem",
+            "name": "Cancel order",
+            "within": {
+              "role": "menu",
+              "name": "Actions for order 1042"
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "status",
+            "containing": [
+              "order 1042",
+              "cancelled"
+            ]
+          }
+        },
+        {
+          "kind": "visible",
+          "expectation": 2,
+          "locator": {
+            "role": "row",
+            "containing": [
+              "1042",
+              "Cancelled"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

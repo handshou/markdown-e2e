@@ -214,4 +214,5 @@ ambercast (MIT) was trialled against a real app before this build. Ideas taken f
 
 ## Open
 
-1. Which model the default provider uses (cost and speed against accuracy).
+1. Which model the default provider uses (cost and speed against accuracy). For now no model is passed, so the `claude` command line tool's own default applies. Measured with that default on the fixture app's three example specs (eight steps): discovery took 11 or 12 calls and 64 to 77 s in total, about 5 to 7 s and $0.017 a call at list price; re-finding one element took one call. No cheaper model has been tried on the four experiments.
+2. How long an action waits before its element is treated as missing. It is the full per-app wait (15 s by default), so that a slow page is not mistaken for a changed one; re-finding therefore starts only after that wait.
