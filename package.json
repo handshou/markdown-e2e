@@ -8,16 +8,20 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "lint": "biome check .",
-    "lint:fix": "biome check --write .",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "fixture": "node fixture-app/serve-fixture-app.ts",
     "markdown-e2e": "node packages/runner/src/markdown-e2e-cli.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
     "@types/node": "^24.0.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }

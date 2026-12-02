@@ -192,7 +192,7 @@ fixture-app/               small static app the tests run against
 examples/                  example project: config and specs for the fixture app
 ```
 
-TypeScript, pnpm workspaces, Playwright, Biome, Vitest.
+TypeScript, pnpm workspaces, Playwright, oxlint, oxfmt, Vitest.
 
 ## Prior art
 
