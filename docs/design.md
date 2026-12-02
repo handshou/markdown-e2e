@@ -33,6 +33,7 @@ This repository holds the runner and a small fixture app with example specs. Spe
 ---
 app: shop
 ---
+
 # Add a product to the basket
 
 1. Open the product list and click "Blue mug".
@@ -99,20 +100,20 @@ Every wait has a configurable timeout, per app, with a default generous enough f
 
 **Element finder:** given a step and the live page, return actions and durable locators.
 
-| Finder | Scope at first build |
-|---|---|
-| `playwright-snapshot` (default) | Full: reads Playwright's accessibility snapshot of the page |
-| `cua-driver` | Light scaffold: attaches to the same browser over the Chrome DevTools Protocol and implements the interface. Headed runs on macOS only. Intended for what the snapshot misses, such as a map canvas |
+| Finder                          | Scope at first build                                                                                                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `playwright-snapshot` (default) | Full: reads Playwright's accessibility snapshot of the page                                                                                                                                         |
+| `cua-driver`                    | Light scaffold: attaches to the same browser over the Chrome DevTools Protocol and implements the interface. Headed runs on macOS only. Intended for what the snapshot misses, such as a map canvas |
 
 Playwright always does the replay and the saving, whichever finder found the element.
 
 **LLM provider:** given a prompt and a JSON schema, return structured output.
 
-| Provider | How it authenticates |
-|---|---|
+| Provider               | How it authenticates                                                  |
+| ---------------------- | --------------------------------------------------------------------- |
 | `claude-cli` (default) | The machine's existing `claude` login. Called with all tools disabled |
-| `anthropic-api` | `ANTHROPIC_API_KEY` in `.env.local` |
-| `codex-cli` (later) | The machine's `codex` login |
+| `anthropic-api`        | `ANTHROPIC_API_KEY` in `.env.local`                                   |
+| `codex-cli` (later)    | The machine's `codex` login                                           |
 
 Both are chosen in the project config, or with `--provider` and `--finder`.
 
@@ -140,37 +141,37 @@ Menus the page draws itself are recorded like any other element. The browser's n
 
 ## Report
 
-| Step status | Meaning |
-|---|---|
-| passed | Replayed from the saved script |
-| discovered | Interpreted for the first time and saved |
-| passed with changes | A saved element was re-found; old and new shown |
-| failed | See the failure kinds below |
-| not run | An earlier step of the same spec failed, so this one was not attempted |
+| Step status         | Meaning                                                                |
+| ------------------- | ---------------------------------------------------------------------- |
+| passed              | Replayed from the saved script                                         |
+| discovered          | Interpreted for the first time and saved                               |
+| passed with changes | A saved element was re-found; old and new shown                        |
+| failed              | See the failure kinds below                                            |
+| not run             | An earlier step of the same spec failed, so this one was not attempted |
 
 A spec stops at its first failed step; the next spec still runs.
 
 A failed step says which kind of failure it was:
 
-| Failure kind | Meaning |
-|---|---|
-| expectation not met | A check did not hold within the wait |
-| saved element missing | An action's element was not found, and was not or could not be re-found |
-| action failed | The element was found but the action could not be performed on it |
-| no saved script entry | The step has no entry and the run does not use the LLM |
-| step could not be interpreted | The LLM's attempts were all rejected |
+| Failure kind                               | Meaning                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------- |
+| expectation not met                        | A check did not hold within the wait                                      |
+| saved element missing                      | An action's element was not found, and was not or could not be re-found   |
+| action failed                              | The element was found but the action could not be performed on it         |
+| no saved script entry                      | The step has no entry and the run does not use the LLM                    |
+| step could not be interpreted              | The LLM's attempts were all rejected                                      |
 | saved check does not match the expectation | The script file's check no longer says what the spec says; nothing is run |
 
 When a check or an element lookup runs out of time, the runner looks at the page once more and records whether it had settled (loaded, no requests in flight, nothing marked busy, not changing) or was still changing. A settled page is a wrong page; a page still changing may only be a slow one. Both are failures with exit 1, and the report says which.
 
 A run also ends as an environment error when the app is unreachable or the LLM provider is unavailable. That is never reported as a test failure, and a test failure is never reported as an environment error.
 
-| Exit code | Meaning |
-|---|---|
-| 0 | All steps passed, discovered or passed with changes |
-| 1 | At least one step failed |
-| 2 | Usage or configuration error, including a spec or script file that does not parse |
-| 3 | Environment error |
+| Exit code | Meaning                                                                           |
+| --------- | --------------------------------------------------------------------------------- |
+| 0         | All steps passed, discovered or passed with changes                               |
+| 1         | At least one step failed                                                          |
+| 2         | Usage or configuration error, including a spec or script file that does not parse |
+| 3         | Environment error                                                                 |
 
 `--strict` makes passed with changes and discovered exit 1, for CI.
 

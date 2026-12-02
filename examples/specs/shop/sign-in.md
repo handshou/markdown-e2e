@@ -1,6 +1,7 @@
 ---
 app: shop
 ---
+
 # Sign in to the shop
 
 1. Go to the sign in page.
