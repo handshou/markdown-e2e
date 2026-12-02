@@ -1,16 +1,23 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { PREREQUISITE_ID_PATTERN } from "@markdown-e2e/spec-format";
 import { z } from "zod";
 
 export const PROJECT_CONFIG_FILE_NAME = "markdown-e2e.config.json";
 export const DEFAULT_ELEMENT_TIMEOUT_MS = 15_000;
 export const DEFAULT_LLM_CALL_TIMEOUT_MS = 180_000;
 export const DEFAULT_HEADED_SLOW_MO_MS = 400;
+export const DEFAULT_PREREQUISITE_COMMAND_TIMEOUT_MS = 60_000;
 
 const appConfigSchema = z.strictObject({
   environments: z.record(z.string(), z.strictObject({ baseUrl: z.url() })),
   elementTimeoutMs: z.number().int().positive().default(DEFAULT_ELEMENT_TIMEOUT_MS),
   secrets: z.record(z.string().regex(/^[A-Z][A-Z0-9_]*$/), z.string()).default({}),
+});
+
+const prerequisiteCommandsSchema = z.strictObject({
+  check: z.string().trim().min(1),
+  fix: z.string().trim().min(1).optional(),
 });
 
 const projectConfigSchema = z.strictObject({
@@ -25,10 +32,19 @@ const projectConfigSchema = z.strictObject({
     .prefault({}),
   finder: z.string().default("playwright-snapshot"),
   headedSlowMoMs: z.number().int().min(0).default(DEFAULT_HEADED_SLOW_MO_MS),
+  prerequisites: z
+    .record(z.string().regex(PREREQUISITE_ID_PATTERN), prerequisiteCommandsSchema)
+    .default({}),
+  prerequisiteCommandTimeoutMs: z
+    .number()
+    .int()
+    .positive()
+    .default(DEFAULT_PREREQUISITE_COMMAND_TIMEOUT_MS),
 });
 
 export type ProjectConfig = z.infer<typeof projectConfigSchema>;
 export type AppConfig = z.infer<typeof appConfigSchema>;
+export type PrerequisiteCommands = z.infer<typeof prerequisiteCommandsSchema>;
 
 export class UsageOrConfigError extends Error {
   constructor(message: string) {

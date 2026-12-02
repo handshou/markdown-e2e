@@ -6,8 +6,9 @@ import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   type RunningFixtureApp,
-  startFixtureAppServer,
+  startFixtureAppServerWithOwnSwitches,
 } from "../../../fixture-app/serve-fixture-app.ts";
+import { writeFixtureShopSwitch } from "../../../fixture-app/fixture-shop-switch.ts";
 import { type MarkdownE2eRunOptions, runMarkdownE2e } from "./markdown-e2e-run.ts";
 import type { RunReport } from "./run-report.ts";
 import {
@@ -24,7 +25,7 @@ const runCli = promisify(execFile);
 let fixtureApp: RunningFixtureApp;
 
 beforeAll(async () => {
-  fixtureApp = await startFixtureAppServer({ port: 0 });
+  fixtureApp = await startFixtureAppServerWithOwnSwitches();
 });
 
 afterAll(async () => {
@@ -34,7 +35,7 @@ afterAll(async () => {
 async function projectWithHandWrittenScripts(
   elementTimeoutMs?: number,
 ): Promise<RunnerTestProject> {
-  const project = await createRunnerTestProject({ baseUrl: fixtureApp.baseUrl, elementTimeoutMs });
+  const project = await createRunnerTestProject({ ...fixtureApp, elementTimeoutMs });
   for (const [specName, entries] of Object.entries(HAND_WRITTEN_EXAMPLE_SCRIPTS)) {
     await project.writeHandWrittenScript(specName, entries);
   }
@@ -74,6 +75,7 @@ function withEntryReplaced(
 describe("replaying saved scripts with no LLM", () => {
   it("passes every example spec, including rows that load late, and saves a JSON report", async () => {
     const project = await projectWithHandWrittenScripts();
+    await writeFixtureShopSwitch(fixtureApp.switchesDirectory, "gift-wrap", true);
     const scriptBefore = await project.readScriptText("cancel-an-order");
     const { report, reportPath } = await runMarkdownE2e(
       {
@@ -86,8 +88,8 @@ describe("replaying saved scripts with no LLM", () => {
       createStepInterpreterForRun,
     );
     expect(report.exitCode).toBe(0);
-    expect(report.summary).toMatchObject({ specs: 3, specsPassed: 3, llmCalls: 0 });
-    expect(report.summary.stepsByStatus.passed).toBe(8);
+    expect(report.summary).toMatchObject({ specs: 4, specsPassed: 4, llmCalls: 0 });
+    expect(report.summary.stepsByStatus.passed).toBe(11);
     expect(JSON.parse(await readFile(reportPath, "utf8"))).toEqual(report);
     expect(await project.readScriptText("cancel-an-order")).toBe(scriptBefore);
   });
@@ -190,9 +192,9 @@ describe("replaying saved scripts with no LLM", () => {
   });
 
   it("reports an app that does not answer as an environment error, exit 3", async () => {
-    const stopped = await startFixtureAppServer({ port: 0 });
+    const stopped = await startFixtureAppServerWithOwnSwitches();
     await stopped.stop();
-    const project = await createRunnerTestProject({ baseUrl: stopped.baseUrl });
+    const project = await createRunnerTestProject(stopped);
     await project.writeHandWrittenScript("sign-in", HAND_WRITTEN_EXAMPLE_SCRIPTS["sign-in"] ?? []);
     const report = await replayWithoutLlm([project.specPath("sign-in")]);
     expect(report.exitCode).toBe(3);

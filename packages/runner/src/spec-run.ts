@@ -11,9 +11,15 @@ import {
 } from "@markdown-e2e/spec-format";
 import type { Browser } from "playwright";
 import { trackInFlightRequests } from "./page-condition.ts";
+import {
+  assertPrerequisitesAreConfigured,
+  describeUnmetPrerequisites,
+  ensurePrerequisite,
+  type PrerequisiteRunSettings,
+} from "./prerequisite-check.ts";
 import type { AppUnderTest } from "./project-config.ts";
 import { EnvironmentError } from "./run-errors.ts";
-import type { SpecReport, StepReport } from "./run-report.ts";
+import type { PrerequisiteReport, SpecReport, StepReport } from "./run-report.ts";
 import { replaySavedStep } from "./saved-step-replay.ts";
 import {
   readScriptFileIfPresent,
@@ -36,7 +42,9 @@ export type SpecRunInput = {
   loadSecrets: (app: AppUnderTest) => Promise<ProjectSecrets>;
   stepInterpreter: StepInterpreter | undefined;
   llmUsage: LlmUsageMeter;
+  prerequisites: PrerequisiteRunSettings;
   onStepFinished?: (step: StepReport) => void;
+  onPrerequisiteChecked?: (prerequisite: PrerequisiteReport) => void;
 };
 
 async function assertAppAnswers(app: AppUnderTest): Promise<void> {
@@ -98,10 +106,12 @@ export async function runSpecFile(input: SpecRunInput): Promise<SpecReport> {
   const costAtStart = input.llmUsage.readCostUsd();
   const spec = parseMarkdownSpec(await readFile(input.specPath, "utf8"));
   const app = input.resolveApp(spec.app);
+  assertPrerequisitesAreConfigured(spec, input.specPath, input.prerequisites.commandsById);
   const scriptPath = scriptPathForSpecPath(input.specPath);
   const scriptOnDisk = await readScriptFileIfPresent(scriptPath);
   const script = { current: scriptOnDisk, changed: false };
   const steps: StepReport[] = [];
+  const checkedPrerequisites = new Map<string, PrerequisiteReport>();
   let environmentError: string | undefined;
   let scriptFileWritten = false;
 
@@ -139,6 +149,28 @@ export async function runSpecFile(input: SpecRunInput): Promise<SpecReport> {
       await page.goto(app.baseUrl, { timeout: app.elementTimeoutMs });
 
       for (const step of spec.steps) {
+        const neededNow = spec.prerequisites.filter(
+          (prerequisite) => prerequisite.neededFromStep === step.number,
+        );
+        for (const prerequisite of neededNow) {
+          const prerequisiteReport = await ensurePrerequisite(prerequisite, {
+            ...input.prerequisites,
+            projectDirectory: input.projectDirectory,
+            app,
+            redactSecretValues: secrets.redactSecretValues,
+          });
+          checkedPrerequisites.set(prerequisite.id, prerequisiteReport);
+          input.onPrerequisiteChecked?.(prerequisiteReport);
+        }
+        const unmet = neededNow.flatMap((prerequisite) => {
+          const checked = checkedPrerequisites.get(prerequisite.id);
+          return checked?.status === "not-met" ? [checked] : [];
+        });
+        if (unmet.length > 0) {
+          throw new EnvironmentError(
+            describeUnmetPrerequisites(unmet, step.number, input.prerequisites.runFixCommands),
+          );
+        }
         const stepStartedAt = Date.now();
         const callsBefore = input.llmUsage.readCallCount();
         const outcome = await runOneStep(context, step, script, spec, input.stepInterpreter);
@@ -191,6 +223,17 @@ export async function runSpecFile(input: SpecRunInput): Promise<SpecReport> {
     llmCostUsd: input.llmUsage.readCostUsd() - costAtStart,
     scriptFileWritten,
     ...(environmentError ? { environmentError } : {}),
+    prerequisites: spec.prerequisites.map(
+      (prerequisite): PrerequisiteReport =>
+        checkedPrerequisites.get(prerequisite.id) ?? {
+          id: prerequisite.id,
+          sentence: prerequisite.sentence,
+          neededFromStep: prerequisite.neededFromStep,
+          status: "not-checked",
+          fixAvailable: input.prerequisites.commandsById[prerequisite.id]?.fix !== undefined,
+          durationMs: 0,
+        },
+    ),
     steps,
   };
 }

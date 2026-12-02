@@ -4,3 +4,4 @@ node_modules/
 .runs/
 test-results/
 .DS_Store
+fixture-app/.switches/

@@ -9,7 +9,13 @@ import {
   resolveAppUnderTest,
 } from "./project-config.ts";
 import { EnvironmentError } from "./run-errors.ts";
-import { buildRunReport, type RunReport, type SpecReport, type StepReport } from "./run-report.ts";
+import {
+  buildRunReport,
+  type PrerequisiteReport,
+  type RunReport,
+  type SpecReport,
+  type StepReport,
+} from "./run-report.ts";
 import { collectSpecFilePaths } from "./spec-file-collection.ts";
 import { type LlmUsageMeter, runSpecFile } from "./spec-run.ts";
 import type { StepInterpreter } from "./step-interpreter.ts";
@@ -20,12 +26,14 @@ export type MarkdownE2eRunOptions = {
   noLlm: boolean;
   headed: boolean;
   strict: boolean;
+  fixPrerequisites?: boolean;
   provider?: string;
   finder?: string;
   model?: string;
   reportPath?: string;
   shellEnvironment: Readonly<Record<string, string | undefined>>;
   onStepFinished?: (specPath: string, step: StepReport) => void;
+  onPrerequisiteChecked?: (specPath: string, prerequisite: PrerequisiteReport) => void;
 };
 
 export type StepInterpreterSetup = {
@@ -87,7 +95,16 @@ export async function runMarkdownE2e(
           loadSecrets,
           stepInterpreter,
           llmUsage,
+          prerequisites: {
+            commandsById: config.prerequisites,
+            commandTimeoutMs: config.prerequisiteCommandTimeoutMs,
+            runFixCommands: options.fixPrerequisites ?? false,
+            environmentName: environment,
+            shellEnvironment: options.shellEnvironment,
+          },
           onStepFinished: (step) => options.onStepFinished?.(specPath, step),
+          onPrerequisiteChecked: (prerequisite) =>
+            options.onPrerequisiteChecked?.(specPath, prerequisite),
         }),
       );
     }
@@ -103,6 +120,7 @@ export async function runMarkdownE2e(
       noLlm: options.noLlm,
       headed: options.headed,
       strict: options.strict,
+      fixPrerequisites: options.fixPrerequisites ?? false,
       provider: options.provider ?? config.llm.provider,
       finder: options.finder ?? config.finder,
       model: options.model ?? config.llm.model ?? null,

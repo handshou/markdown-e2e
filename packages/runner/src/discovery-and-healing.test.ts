@@ -10,7 +10,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   type RunningFixtureApp,
-  startFixtureAppServer,
+  startFixtureAppServerWithOwnSwitches,
 } from "../../../fixture-app/serve-fixture-app.ts";
 import { createLlmStepInterpreter } from "./llm-step-interpreter.ts";
 import { type MarkdownE2eRunOptions, runMarkdownE2e } from "./markdown-e2e-run.ts";
@@ -25,7 +25,7 @@ import {
 let fixtureApp: RunningFixtureApp;
 
 beforeAll(async () => {
-  fixtureApp = await startFixtureAppServer({ port: 0 });
+  fixtureApp = await startFixtureAppServerWithOwnSwitches();
 });
 
 afterAll(async () => {
@@ -85,7 +85,7 @@ const failIfCalled: ScriptedLlmReply = (request) => {
 };
 
 async function projectWithScript(specName: string, elementTimeoutMs = 2000) {
-  const project = await createRunnerTestProject({ baseUrl: fixtureApp.baseUrl, elementTimeoutMs });
+  const project = await createRunnerTestProject({ ...fixtureApp, elementTimeoutMs });
   await project.writeHandWrittenScript(
     specName,
     HAND_WRITTEN_EXAMPLE_SCRIPTS[specName] as HandWrittenStepEntry[],
@@ -119,7 +119,7 @@ async function signInProjectExpecting(oldText: string, newText: string) {
 
 describe("discovery", () => {
   it("interprets every step of a spec with no script, saves it, and the script then replays", async () => {
-    const project = await createRunnerTestProject({ baseUrl: fixtureApp.baseUrl });
+    const project = await createRunnerTestProject({ ...fixtureApp });
     const { report, requests } = await runWithFakeLlm(
       project,
       "add-to-basket",
@@ -138,7 +138,7 @@ describe("discovery", () => {
   });
 
   it("exits 1 under --strict when a step was discovered", async () => {
-    const project = await createRunnerTestProject({ baseUrl: fixtureApp.baseUrl });
+    const project = await createRunnerTestProject({ ...fixtureApp });
     const { report } = await runWithFakeLlm(
       project,
       "add-to-basket",
@@ -150,7 +150,7 @@ describe("discovery", () => {
   });
 
   it("performs the actions it can see, then looks at the page again for the rest", async () => {
-    const project = await createRunnerTestProject({ baseUrl: fixtureApp.baseUrl });
+    const project = await createRunnerTestProject({ ...fixtureApp });
     const entries = HAND_WRITTEN_EXAMPLE_SCRIPTS["add-to-basket"] as HandWrittenStepEntry[];
     const firstStep = entries[0] as HandWrittenStepEntry;
     const { report, requests } = await runWithFakeLlm(project, "add-to-basket", (request) => {
@@ -200,7 +200,7 @@ describe("discovery", () => {
   });
 
   it("gives the LLM secret names, never values, and removes secret values from page content", async () => {
-    const project = await createRunnerTestProject({ baseUrl: fixtureApp.baseUrl });
+    const project = await createRunnerTestProject({ ...fixtureApp });
     const entries = HAND_WRITTEN_EXAMPLE_SCRIPTS["sign-in"] as HandWrittenStepEntry[];
     const secondStep = entries[1] as HandWrittenStepEntry;
     const { report, requests } = await runWithFakeLlm(project, "sign-in", (request) => {
@@ -229,7 +229,7 @@ describe("discovery", () => {
   });
 
   it("passes page content to the LLM inside a fence, as data", async () => {
-    const project = await createRunnerTestProject({ baseUrl: fixtureApp.baseUrl });
+    const project = await createRunnerTestProject({ ...fixtureApp });
     const { requests } = await runWithFakeLlm(
       project,
       "add-to-basket",
@@ -321,7 +321,7 @@ describe("a false expectation", () => {
 
   it("does not accept corrected checks that find a row's texts scattered across the page", async () => {
     const project = await createRunnerTestProject({
-      baseUrl: fixtureApp.baseUrl,
+      ...fixtureApp,
       elementTimeoutMs: 1500,
     });
     const spec = await readFile(project.specPath("add-to-basket"), "utf8");
@@ -357,7 +357,7 @@ describe("a false expectation", () => {
 
   it("accepts corrected checks that look for the same words through a better locator", async () => {
     const project = await createRunnerTestProject({
-      baseUrl: fixtureApp.baseUrl,
+      ...fixtureApp,
       elementTimeoutMs: 1500,
     });
     const entries = HAND_WRITTEN_EXAMPLE_SCRIPTS["add-to-basket"] as HandWrittenStepEntry[];
@@ -488,7 +488,7 @@ describe("re-finding a saved element", () => {
 
 describe("an unavailable LLM provider", () => {
   it("ends the spec as an environment error, exit 3, with no step marked failed", async () => {
-    const project = await createRunnerTestProject({ baseUrl: fixtureApp.baseUrl });
+    const project = await createRunnerTestProject({ ...fixtureApp });
     const { report } = await runWithFakeLlm(
       project,
       "add-to-basket",

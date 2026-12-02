@@ -59,6 +59,22 @@ function formatPlacedDate(daysAgo) {
   return placed.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
+async function readShopSwitches() {
+  const response = await fetch("/switches.json");
+  return response.ok ? response.json() : {};
+}
+
+async function showGiftWrapOptionIfSwitchedOn() {
+  const switches = await readShopSwitches();
+  if (!switches["gift-wrap"]) return;
+  const message = document.getElementById("gift-wrap-message");
+  const checkbox = document.getElementById("gift-wrap-checkbox");
+  checkbox.addEventListener("change", () => {
+    message.textContent = checkbox.checked ? "Gift wrap added" : "Gift wrap removed";
+  });
+  document.getElementById("gift-wrap-option").hidden = false;
+}
+
 function addCell(row, text) {
   const cell = document.createElement("td");
   cell.textContent = text;
@@ -153,6 +169,7 @@ const shopPageSetup = {
       const total = document.getElementById("basket-total");
       total.textContent = `${slugs.length} ${slugs.length === 1 ? "item" : "items"} in your basket`;
       total.hidden = false;
+      void showGiftWrapOptionIfSwitchedOn();
     }, BASKET_ROWS_DELAY_MS);
   },
 

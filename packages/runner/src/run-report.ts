@@ -44,6 +44,18 @@ export type StepReport = {
   notes?: string[];
 };
 
+export type PrerequisiteStatus = "met" | "fixed" | "not-met" | "not-checked";
+
+export type PrerequisiteReport = {
+  id: string;
+  sentence: string;
+  neededFromStep: number;
+  status: PrerequisiteStatus;
+  fixAvailable: boolean;
+  durationMs: number;
+  detail?: string;
+};
+
 export type SpecStatus = "passed" | "failed" | "environment-error";
 
 export type SpecReport = {
@@ -56,6 +68,7 @@ export type SpecReport = {
   llmCostUsd: number;
   scriptFileWritten: boolean;
   environmentError?: string;
+  prerequisites: PrerequisiteReport[];
   steps: StepReport[];
 };
 
@@ -64,6 +77,7 @@ export type RunOptionsReport = {
   noLlm: boolean;
   headed: boolean;
   strict: boolean;
+  fixPrerequisites: boolean;
   provider: string;
   finder: string;
   model: string | null;
@@ -152,6 +166,13 @@ const STEP_FAILURE_KIND_LABEL: Record<StepFailureKind, string> = {
   "saved-check-does-not-match-expectation": "saved check does not match the expectation",
 };
 
+const PREREQUISITE_STATUS_LABEL: Record<PrerequisiteStatus, string> = {
+  met: "met",
+  fixed: "fixed",
+  "not-met": "NOT MET",
+  "not-checked": "not checked",
+};
+
 function formatSeconds(durationMs: number): string {
   return `${(durationMs / 1000).toFixed(1)} s`;
 }
@@ -165,6 +186,14 @@ export function formatRunReportForPeople(report: RunReport): string {
   for (const spec of report.specs) {
     lines.push("", `${spec.title}  (${spec.specPath})`);
     if (spec.environmentError) lines.push(`  ENVIRONMENT ERROR: ${spec.environmentError}`);
+    if (spec.prerequisites.length > 0) lines.push("  Prerequisites:");
+    for (const prerequisite of spec.prerequisites) {
+      lines.push(
+        `    ${PREREQUISITE_STATUS_LABEL[prerequisite.status].padEnd(11)} ${prerequisite.sentence} \`${prerequisite.id}\` (needed from step ${prerequisite.neededFromStep})`,
+      );
+      if (prerequisite.detail) lines.push(`      ${prerequisite.detail}`);
+    }
+    if (spec.prerequisites.length > 0) lines.push("  Steps:");
     for (const step of spec.steps) {
       lines.push(
         `  ${String(step.number).padStart(2)}. ${STEP_STATUS_LABEL[step.status].padEnd(19)} ${step.text}  [${formatSeconds(step.durationMs)}, ${formatLlmCalls(step.llmCalls)}]`,

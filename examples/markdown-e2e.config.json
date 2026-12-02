@@ -16,5 +16,11 @@
     "provider": "claude-cli",
     "callTimeoutMs": 180000
   },
-  "finder": "playwright-snapshot"
+  "finder": "playwright-snapshot",
+  "prerequisites": {
+    "gift-wrap-switched-on": {
+      "check": "node ../fixture-app/fixture-shop-switch.ts gift-wrap is-on",
+      "fix": "node ../fixture-app/fixture-shop-switch.ts gift-wrap on"
+    }
+  }
 }

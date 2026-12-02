@@ -1,8 +1,14 @@
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  FIXTURE_SHOP_SWITCH_NAMES,
+  readFixtureShopSwitch,
+  resolveFixtureShopSwitchesDirectory,
+} from "./fixture-shop-switch.ts";
 
 export const FIXTURE_APP_DEFAULT_PORT = 4610;
 
@@ -47,15 +53,39 @@ async function sendFixtureSiteFile(response: ServerResponse, fileName: string): 
   response.end(body);
 }
 
+async function sendFixtureShopSwitches(
+  response: ServerResponse,
+  switchesDirectory: string,
+): Promise<void> {
+  const switches: Record<string, boolean> = {};
+  for (const switchName of FIXTURE_SHOP_SWITCH_NAMES) {
+    switches[switchName] = await readFixtureShopSwitch(switchesDirectory, switchName);
+  }
+  response.writeHead(200, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+  });
+  response.end(JSON.stringify(switches));
+}
+
 export type RunningFixtureApp = {
   baseUrl: string;
   port: number;
+  switchesDirectory: string;
   stop: () => Promise<void>;
 };
 
-export async function startFixtureAppServer(options: { port: number }): Promise<RunningFixtureApp> {
+export async function startFixtureAppServer(options: {
+  port: number;
+  switchesDirectory?: string;
+}): Promise<RunningFixtureApp> {
+  const switchesDirectory = resolveFixtureShopSwitchesDirectory(options.switchesDirectory);
   const server: Server = createServer((request, response) => {
     const pathname = new URL(request.url ?? "/", "http://fixture.invalid").pathname;
+    if (pathname === "/switches.json") {
+      void sendFixtureShopSwitches(response, switchesDirectory);
+      return;
+    }
     const fileName = resolveFixtureSiteFile(pathname);
     if (!fileName) {
       response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
@@ -72,12 +102,20 @@ export async function startFixtureAppServer(options: { port: number }): Promise<
   return {
     baseUrl: `http://127.0.0.1:${port}`,
     port,
+    switchesDirectory,
     stop: () =>
       new Promise<void>((resolve, reject) => {
         server.closeAllConnections();
         server.close((error) => (error ? reject(error) : resolve()));
       }),
   };
+}
+
+export async function startFixtureAppServerWithOwnSwitches(): Promise<RunningFixtureApp> {
+  return startFixtureAppServer({
+    port: 0,
+    switchesDirectory: await mkdtemp(join(tmpdir(), "fixture-shop-switches-")),
+  });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

@@ -2,6 +2,7 @@ import { cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fixtureShopSwitchCommand } from "../../../fixture-app/fixture-shop-switch.ts";
 import {
   parseMarkdownSpec,
   type SavedStepEntry,
@@ -82,6 +83,40 @@ export const HAND_WRITTEN_EXAMPLE_SCRIPTS: Record<string, HandWrittenStepEntry[]
       ],
     },
   ],
+  "gift-wrap-the-basket": [
+    {
+      actions: [
+        { kind: "click", locator: { role: "link", name: "Products" } },
+        { kind: "click", locator: { role: "link", name: "Red teapot" } },
+      ],
+      checks: [
+        { kind: "visible", expectation: 1, locator: { role: "heading", name: "Red teapot" } },
+      ],
+    },
+    {
+      actions: [{ kind: "click", locator: { role: "button", name: "Add to basket" } }],
+      checks: [
+        {
+          kind: "visible",
+          expectation: 1,
+          locator: { role: "status", containing: ["Basket: 1 item"] },
+        },
+      ],
+    },
+    {
+      actions: [
+        { kind: "click", locator: { role: "link", name: "Basket" } },
+        { kind: "check", locator: { role: "checkbox", name: "Gift wrap" } },
+      ],
+      checks: [
+        {
+          kind: "visible",
+          expectation: 1,
+          locator: { role: "status", containing: ["Gift wrap added"] },
+        },
+      ],
+    },
+  ],
   "cancel-an-order": [
     {
       actions: SIGN_IN_ACTIONS,
@@ -133,6 +168,7 @@ export const HAND_WRITTEN_EXAMPLE_SCRIPTS: Record<string, HandWrittenStepEntry[]
 
 export async function createRunnerTestProject(options: {
   baseUrl: string;
+  switchesDirectory: string;
   elementTimeoutMs?: number;
 }): Promise<RunnerTestProject> {
   const projectDirectory = await mkdtemp(join(tmpdir(), "markdown-e2e-project-"));
@@ -146,6 +182,12 @@ export async function createRunnerTestProject(options: {
   );
   config.apps.shop.environments.local.baseUrl = options.baseUrl;
   config.apps.shop.elementTimeoutMs = options.elementTimeoutMs ?? 5000;
+  config.prerequisites = {
+    "gift-wrap-switched-on": {
+      check: fixtureShopSwitchCommand("gift-wrap", "is-on", options.switchesDirectory),
+      fix: fixtureShopSwitchCommand("gift-wrap", "on", options.switchesDirectory),
+    },
+  };
   await writeFile(
     join(projectDirectory, "markdown-e2e.config.json"),
     JSON.stringify(config, null, 2),

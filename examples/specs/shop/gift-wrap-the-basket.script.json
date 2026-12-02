@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "stepHash": "9d2313b5cefbf983",
+      "stepText": "Open the product list and click \"Red teapot\".",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Products",
+            "within": {
+              "role": "navigation",
+              "name": "Main"
+            }
+          }
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Red teapot"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "heading",
+            "name": "Red teapot"
+          }
+        }
+      ]
+    },
+    {
+      "stepHash": "409b6a7ecdf01426",
+      "stepText": "Click \"Add to basket\".",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Add to basket"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "status",
+            "containing": [
+              "basket",
+              "1 item"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "stepHash": "ef4dcdfde31ee944",
+      "stepText": "Go to the basket and tick \"Gift wrap\".",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Basket",
+            "within": {
+              "role": "navigation",
+              "name": "Main"
+            }
+          }
+        },
+        {
+          "kind": "check",
+          "locator": {
+            "role": "checkbox",
+            "name": "Gift wrap",
+            "nameMatch": "contains"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "status",
+            "containing": [
+              "Gift wrap added"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -44,4 +44,28 @@ describe("example specs", () => {
     const example = /```markdown\n([\s\S]*?)```/.exec(design)?.[1] ?? "";
     expect(parseMarkdownSpec(example).steps).toHaveLength(2);
   });
+
+  it("parses the prerequisites example in the design document", () => {
+    const design = readFileSync(join(repositoryRoot, "docs/design.md"), "utf8");
+    const example = /```markdown\n((?:(?!```)[\s\S])*## Prerequisites[\s\S]*?)```/.exec(
+      design,
+    )?.[1];
+    expect(parseMarkdownSpec(example ?? "").prerequisites).toEqual([
+      expect.objectContaining({ id: "new-checkout-flag", neededFromStep: 3 }),
+      expect.objectContaining({ id: "seeded-order", neededFromStep: 1 }),
+    ]);
+  });
+
+  it("names only prerequisites the example project config defines", () => {
+    const config = JSON.parse(
+      readFileSync(join(repositoryRoot, "examples/markdown-e2e.config.json"), "utf8"),
+    ) as { prerequisites: Record<string, unknown> };
+    const namedIds = exampleSpecPaths.flatMap((specPath) =>
+      parseMarkdownSpec(readFileSync(specPath, "utf8")).prerequisites.map(
+        (prerequisite) => prerequisite.id,
+      ),
+    );
+    expect(namedIds).toEqual(["gift-wrap-switched-on"]);
+    expect(Object.keys(config.prerequisites)).toEqual(expect.arrayContaining(namedIds));
+  });
 });

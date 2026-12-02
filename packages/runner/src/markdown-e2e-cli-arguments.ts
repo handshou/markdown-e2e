@@ -7,6 +7,7 @@ Options:
   --no-llm            Replay the saved script only; any gap fails
   --headed            Show the browser, slowed down
   --strict            Exit 1 when a step was discovered or passed with changes
+  --fix-prerequisites Run a prerequisite's fix command when its check fails
   --env <name>        Environment from the project config (default: its defaultEnvironment)
   --provider <name>   LLM provider (default: from the project config)
   --finder <name>     Element finder (default: from the project config)
@@ -25,6 +26,7 @@ export type MarkdownE2eCliArguments =
       noLlm: boolean;
       headed: boolean;
       strict: boolean;
+      fixPrerequisites: boolean;
       json: boolean;
       environment?: string;
       provider?: string;
@@ -60,6 +62,7 @@ export function parseMarkdownE2eCliArguments(argv: readonly string[]): MarkdownE
     noLlm: values["no-llm"] ?? false,
     headed: values.headed ?? false,
     strict: values.strict ?? false,
+    fixPrerequisites: values["fix-prerequisites"] ?? false,
     json: values.json ?? false,
     environment: values.env,
     provider: values.provider,
@@ -77,6 +80,7 @@ function parseCliTokens(argv: readonly string[]) {
       "no-llm": { type: "boolean" },
       headed: { type: "boolean" },
       strict: { type: "boolean" },
+      "fix-prerequisites": { type: "boolean" },
       json: { type: "boolean" },
       record: { type: "boolean" },
       help: { type: "boolean", short: "h" },

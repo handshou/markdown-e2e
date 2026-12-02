@@ -19,7 +19,7 @@ A teammate writes a user flow in markdown. The runner plays it against a web app
 The runner is a command-line tool. It runs against a project directory, which holds everything specific to the apps under test:
 
 ```text
-markdown-e2e.config.json    apps, base URLs per environment, timeouts, LLM provider
+markdown-e2e.config.json    apps, base URLs per environment, timeouts, LLM provider, prerequisite commands
 .env.local                  credentials, never committed
 specs/<app>/<flow>.md             written by people
 specs/<app>/<flow>.script.json    written by the runner, committed
@@ -48,6 +48,52 @@ app: shop
 - Quoted text is literal: the runner checks that every quoted string in an expectation appears in the saved check for it.
 - Unquoted expectations are held to their own words too. A check may only look for text made of words the expectation (or its step) uses, and every number and capitalised word in the expectation must appear in a check. So "a welcome back message for Bob" can never be saved as a check for "Welcome back, Ada", and cannot be weakened to "Welcome back". A check that passes on absence is allowed only when the expectation speaks of absence. These rules are applied when a step is interpreted and again on every replay, with no LLM.
 - Credentials are named, never written out: "enter the test user's email". The LLM is given the names of the available secrets, not their values, and secret values are removed from page content before it is sent to the LLM.
+
+## Prerequisites
+
+A step can depend on something outside the page: a feature that must be switched on, or data that must exist. The spec says so in one section between the title and the steps, so that the runner can check it and a missing prerequisite is not mistaken for a broken step.
+
+```markdown
+---
+app: shop
+---
+
+# Pay with the new checkout
+
+## Prerequisites
+
+- The new checkout is switched on for the test shop. `new-checkout-flag` (needed from step 3)
+- The test user has at least one order. `seeded-order`
+
+1. Sign in as the test user.
+   - Expect: a welcome back message.
+2. Open your orders.
+   - Expect: a row that contains 1042.
+3. Go to the checkout.
+   - Expect: the heading "New checkout".
+```
+
+- One bullet per prerequisite: a plain sentence, one id in backticks, and optionally `(needed from step N)`. Without it the prerequisite is needed from step 1.
+- An id uses letters, digits, dots, dashes and underscores. A spec has one Prerequisites section, above the first step; it ends at the next heading or the first step. A bullet with no id or two, an id listed twice, or a step number the spec does not have is a spec format error.
+- The project config maps each id to commands:
+
+  ```json
+  {
+    "prerequisites": {
+      "new-checkout-flag": {
+        "check": "./flags is-on new-checkout",
+        "fix": "./flags on new-checkout"
+      },
+      "seeded-order": { "check": "./seed has-order" }
+    },
+    "prerequisiteCommandTimeoutMs": 60000
+  }
+  ```
+
+  `check` exits 0 when the prerequisite holds. `fix` is optional and should make it hold. Both run through the shell in the project directory, with the shell's environment plus `MARKDOWN_E2E_ENVIRONMENT`, `MARKDOWN_E2E_APP` and `MARKDOWN_E2E_BASE_URL`, and are stopped after `prerequisiteCommandTimeoutMs` (default 60 s). A command that is stopped, or cannot be started, counts as a failed one.
+
+- An id in a spec with no config entry is a configuration error (exit 2), found before the browser opens that spec.
+- Prerequisites are never sent to the LLM and are not part of any step hash, so adding, rewording or removing one leaves the saved script as it is.
 
 ## Script format
 
@@ -89,6 +135,8 @@ One file per spec, with one entry per step, keyed by the step's hash:
 4. **No entry:** interpret the step. The LLM receives the step text, its expectations and the page's accessibility snapshot, and returns actions and checks. The runner validates them, executes them and saves the entry.
 5. **Saved element missing on replay:** re-find that element only. First try a plain match on the text the step quotes; call the LLM only if that fails. Save the fix and mark the step passed with changes.
 6. Continue with the next step from the saved script.
+
+Before the step that first needs a prerequisite, its `check` runs, once per spec. If it fails and the run was started with `--fix-prerequisites` and a `fix` is configured, the `fix` runs and then the `check` again. If the prerequisite still does not hold, the spec stops there as an environment error: the step and those after it are not run, and the message gives the prerequisite's sentence and id and says whether a fix is configured. When several prerequisites are needed from the same step, all of them are checked before the spec stops.
 
 A first run with no script is discovery: every step takes path 4.
 
@@ -138,6 +186,7 @@ markdown-e2e run specs/shop --headed             # visible browser, slowed down
 markdown-e2e run specs/shop --record             # video and a screenshot per step
 markdown-e2e run specs/shop --no-llm             # saved script only; any gap fails
 markdown-e2e run specs/shop --env staging
+markdown-e2e run specs/shop --fix-prerequisites  # run a prerequisite's fix command when its check fails
 ```
 
 The runner does not start the app. It fails fast, as an environment error, if the base URL does not answer.
@@ -164,6 +213,15 @@ Menus the page draws itself are recorded like any other element. The browser's n
 
 A spec stops at its first failed step; the next spec still runs.
 
+Each spec's prerequisites are listed above its steps, in the report for people and in the JSON (`prerequisites`, with `status`, `fixAvailable` and, when a command failed, the end of its output in `detail`, with secret values removed):
+
+| Prerequisite status | Meaning                                                                          |
+| ------------------- | -------------------------------------------------------------------------------- |
+| met                 | The check passed                                                                 |
+| fixed               | The check failed, the fix ran, and the check then passed                         |
+| not met             | The check failed, and there was no fix, it was not asked for, or it did not help |
+| not checked         | The spec stopped before the step that needs it                                   |
+
 A failed step says which kind of failure it was:
 
 | Failure kind                               | Meaning                                                                   |
@@ -177,7 +235,7 @@ A failed step says which kind of failure it was:
 
 When a check or an element lookup runs out of time, the runner looks at the page once more and records whether it had settled (loaded, no requests in flight, nothing marked busy, not changing) or was still changing. A settled page is a wrong page; a page still changing may only be a slow one. Both are failures with exit 1, and the report says which.
 
-A run also ends as an environment error when the app is unreachable or the LLM provider is unavailable. That is never reported as a test failure, and a test failure is never reported as an environment error.
+A run also ends as an environment error when the app is unreachable, the LLM provider is unavailable, or a prerequisite is not met. That is never reported as a test failure, and a test failure is never reported as an environment error.
 
 | Exit code | Meaning                                                                           |
 | --------- | --------------------------------------------------------------------------------- |
@@ -202,7 +260,7 @@ packages/llm-provider/     provider interface; claude-cli (anthropic-api later)
 packages/element-finder/   finder interface; playwright-snapshot (cua-driver later)
 packages/runner/           replay, discovery, re-finding, report, command line (recording later)
 packages/credentials/      secret lookup per environment and app
-fixture-app/               small static app the tests run against
+fixture-app/               small app the tests run against, with a switch that a command turns on and off
 examples/                  example project: config and specs for the fixture app
 ```
 

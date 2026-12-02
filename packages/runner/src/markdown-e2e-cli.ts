@@ -31,6 +31,13 @@ async function runCommandLine(argv: readonly string[]): Promise<number> {
           );
         }
       },
+      onPrerequisiteChecked: (specPath, prerequisite) => {
+        if (!json) {
+          console.error(
+            `${relative(process.cwd(), specPath)}  prerequisite ${prerequisite.id}: ${prerequisite.status}`,
+          );
+        }
+      },
     },
     createStepInterpreterForRun,
   );

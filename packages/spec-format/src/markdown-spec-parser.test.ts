@@ -79,4 +79,94 @@ describe("parseMarkdownSpec", () => {
       /line 4/,
     );
   });
+
+  it("reads no prerequisites from a spec without the section", () => {
+    expect(parseMarkdownSpec(basketSpec).prerequisites).toEqual([]);
+  });
+});
+
+const basketSpecWithPrerequisites = basketSpec.replace(
+  "Some context a teammate wrote for other people.",
+  `Some context a teammate wrote for other people.
+
+## Prerequisites
+
+Things outside the page that this flow relies on.
+
+- The new checkout is switched on for the test shop. \`new-checkout-flag\` (needed from step 2)
+- The test user has at least
+  one order. \`seeded-order\`
+`,
+);
+
+function specWithPrerequisiteBullets(bullets: string): string {
+  return `---\napp: shop\n---\n# Title\n\n## Prerequisites\n\n${bullets}\n\n1. One\n2. Two\n`;
+}
+
+describe("parseMarkdownSpec prerequisites", () => {
+  it("reads each prerequisite's sentence, id and the step that first needs it", () => {
+    expect(parseMarkdownSpec(basketSpecWithPrerequisites).prerequisites).toEqual([
+      {
+        id: "new-checkout-flag",
+        sentence: "The new checkout is switched on for the test shop.",
+        neededFromStep: 2,
+        sourceLine: 12,
+      },
+      {
+        id: "seeded-order",
+        sentence: "The test user has at least one order.",
+        neededFromStep: 1,
+        sourceLine: 13,
+      },
+    ]);
+  });
+
+  it("leaves every step hash as it was before the section was added", () => {
+    expect(parseMarkdownSpec(basketSpecWithPrerequisites).steps).toEqual(
+      parseMarkdownSpec(basketSpec).steps.map((step) => ({
+        ...step,
+        sourceLine: step.sourceLine + 9,
+      })),
+    );
+  });
+
+  it("ends the section at the next heading", () => {
+    const spec = parseMarkdownSpec(
+      "---\napp: shop\n---\n## Prerequisites\n- Seeded. `seeded-order`\n## Notes\n- not a prerequisite\n1. One\n",
+    );
+    expect(spec.prerequisites.map((prerequisite) => prerequisite.id)).toEqual(["seeded-order"]);
+  });
+
+  it("rejects a prerequisites section that is not above the steps, or is written twice", () => {
+    expect(() =>
+      parseMarkdownSpec(
+        "---\napp: shop\n---\n1. One\n\n## Prerequisites\n- Seeded. `seeded-order`\n",
+      ),
+    ).toThrow(/line 6: the Prerequisites section must come before the first step/);
+    expect(() =>
+      parseMarkdownSpec(
+        "---\napp: shop\n---\n## Prerequisites\n- Seeded. `seeded-order`\n## Prerequisites\n1. One\n",
+      ),
+    ).toThrow(/line 6: a spec has one Prerequisites section/);
+  });
+
+  it.each([
+    ["- The test user has an order.", /line 8: a prerequisite needs exactly one id in backticks/],
+    ["- Seeded. `seeded-order` `again`", /exactly one id in backticks/],
+    ["- Seeded. `seeded order`", /may only use letters, digits, dots, dashes and underscores/],
+    ["- `seeded-order`", /has no sentence/],
+    [
+      "- Seeded. `seeded-order` (needed from step 3)",
+      /needed from step 3, and the spec has steps 1 to 2/,
+    ],
+    ["- Seeded. `seeded-order` (needed from step 0)", /needed from step 0/],
+    ["- Seeded. `seeded-order` (needed by step two)", /write `\(needed from step 3\)`/],
+    [
+      "- Seeded. `seeded-order`\n- Seeded again. `seeded-order`",
+      /line 9: prerequisite `seeded-order` is listed twice/,
+    ],
+  ])("rejects the prerequisite bullet %j", (bullets, message) => {
+    expect(() => parseMarkdownSpec(specWithPrerequisiteBullets(bullets))).toThrow(SpecFormatError);
+    expect(() => parseMarkdownSpec(specWithPrerequisiteBullets(bullets))).toThrow(message);
+  });
 });
