@@ -2,6 +2,7 @@
   "name": "@markdown-e2e/fixture-app",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "exports": "./serve-fixture-app.ts",
   "scripts": {

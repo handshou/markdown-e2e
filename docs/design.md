@@ -185,4 +185,3 @@ ambercast (MIT) was trialled against a real app before this build. Ideas taken f
 ## Open
 
 1. Which model the default provider uses (cost and speed against accuracy).
-2. Licence for this repository.
