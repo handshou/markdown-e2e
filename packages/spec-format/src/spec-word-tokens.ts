@@ -46,11 +46,15 @@ export function numberWordToDigits(token: string): string | undefined {
   return DIGITS_BY_NUMBER_WORD[token];
 }
 
+function hexEscapeForPattern(character: string): string {
+  return `\\x${character.charCodeAt(0).toString(16).padStart(2, "0")}`;
+}
+
 export function buildWholeWordPattern(literal: string): RegExp {
   const escaped = literal
     .trim()
     .split(/\s+/)
-    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .map((part) => part.replace(/[^\p{L}\p{N}\u0080-\u{10FFFF}]/gu, hexEscapeForPattern))
     .join("\\s+");
   return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu");
 }
