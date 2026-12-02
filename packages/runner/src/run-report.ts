@@ -83,6 +83,7 @@ export type RunReport = {
     stepsByStatus: Record<StepStatus, number>;
     llmCalls: number;
     llmCostUsd: number;
+    llmModels: string[];
   };
   specs: SpecReport[];
 };
@@ -102,6 +103,7 @@ export function buildRunReport(input: {
   startedAt: Date;
   durationMs: number;
   options: RunOptionsReport;
+  llmModels: string[];
   specs: SpecReport[];
 }): RunReport {
   const stepsByStatus: Record<StepStatus, number> = {
@@ -127,6 +129,7 @@ export function buildRunReport(input: {
       stepsByStatus,
       llmCalls: input.specs.reduce((sum, spec) => sum + spec.llmCalls, 0),
       llmCostUsd: input.specs.reduce((sum, spec) => sum + spec.llmCostUsd, 0),
+      llmModels: input.llmModels,
     },
     specs: input.specs,
   };
@@ -190,7 +193,7 @@ export function formatRunReportForPeople(report: RunReport): string {
   lines.push(
     "",
     `Specs: ${summary.specsPassed} passed, ${summary.specsFailed} failed, ${summary.specsWithEnvironmentError} environment error  |  Steps: ${stepCounts || "none"}`,
-    `Time: ${formatSeconds(report.durationMs)}  |  ${formatLlmCalls(summary.llmCalls)}${summary.llmCostUsd > 0 ? ` ($${summary.llmCostUsd.toFixed(2)} at list price)` : ""}  |  exit code ${report.exitCode}`,
+    `Time: ${formatSeconds(report.durationMs)}  |  ${formatLlmCalls(summary.llmCalls)}${summary.llmCostUsd > 0 ? ` ($${summary.llmCostUsd.toFixed(2)} at list price, ${summary.llmModels.join(", ")})` : ""}  |  exit code ${report.exitCode}`,
   );
   return lines.join("\n");
 }

@@ -78,6 +78,12 @@ export async function performScriptAction(
         await element.click(timeout);
         break;
       case "fill":
+        if (action.secret && new URL(page.url()).origin !== new URL(context.baseUrl).origin) {
+          return {
+            outcome: "action-failed",
+            message: `Secret not typed: the page is on ${new URL(page.url()).origin}, not on the app under test`,
+          };
+        }
         await element.fill(
           action.secret ? context.secrets.readSecretValue(action.secret) : (action.value ?? ""),
           timeout,

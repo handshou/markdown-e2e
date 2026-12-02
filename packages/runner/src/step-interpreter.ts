@@ -8,6 +8,7 @@ export type StepRunContext = {
   baseUrl: string;
   elementTimeoutMs: number;
   secrets: ProjectSecrets;
+  secretDescriptions: Readonly<Record<string, string>>;
 };
 
 export type DiscoveredStepOutcome =

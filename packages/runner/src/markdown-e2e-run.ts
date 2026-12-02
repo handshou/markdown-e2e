@@ -107,6 +107,7 @@ export async function runMarkdownE2e(
       finder: options.finder ?? config.finder,
       model: options.model ?? config.llm.model ?? null,
     },
+    llmModels: llmUsage.readModelNames(),
     specs,
   });
   const reportPath =

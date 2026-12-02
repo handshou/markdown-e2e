@@ -248,3 +248,7 @@ export function listExpectationWordsNotChecked(
   );
   return [...new Set(unchecked)];
 }
+
+export function listCheckClaimWords(checks: readonly ScriptCheck[]): Set<string> {
+  return new Set(checks.flatMap(listCheckClaimTexts).flatMap(tokenizeSpecWords));
+}

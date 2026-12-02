@@ -1,4 +1,4 @@
-import type { ElementLocator } from "@markdown-e2e/spec-format";
+import { buildWholeWordPattern, type ElementLocator } from "@markdown-e2e/spec-format";
 import type { Locator, Page } from "playwright";
 
 type AriaRole = Parameters<Page["getByRole"]>[0];
@@ -9,19 +9,23 @@ export function buildPlaywrightLocator(page: Page, locator: ElementLocator): Loc
     : page;
   let built: Locator;
   if (locator.role !== undefined) {
-    built = scope.getByRole(
-      locator.role as AriaRole,
+    const name =
       locator.name === undefined
         ? {}
-        : { name: locator.name, exact: locator.nameMatch !== "contains" },
-    );
+        : locator.nameMatch === "contains"
+          ? { name: buildWholeWordPattern(locator.name) }
+          : { name: locator.name, exact: true };
+    built = scope.getByRole(locator.role as AriaRole, name);
   } else if (locator.testId !== undefined) {
     built = scope.getByTestId(locator.testId);
+  } else if (locator.textMatch === "contains") {
+    built = scope.getByText(buildWholeWordPattern(locator.text ?? ""));
   } else {
-    built = scope.getByText(locator.text ?? "", { exact: locator.textMatch !== "contains" });
+    built = scope.getByText(locator.text ?? "", { exact: true });
   }
   for (const containedText of locator.containing ?? []) {
-    built = built.filter({ hasText: containedText });
+    const wholeWords = page.getByText(buildWholeWordPattern(containedText));
+    built = built.filter({ has: wholeWords }).or(built.and(wholeWords));
   }
   built = built.filter({ visible: true });
   if (locator.ordinal !== undefined) {

@@ -22,7 +22,11 @@ import {
 } from "./script-file-store.ts";
 import type { StepInterpreter, StepRunContext } from "./step-interpreter.ts";
 
-export type LlmUsageMeter = { readCallCount: () => number; readCostUsd: () => number };
+export type LlmUsageMeter = {
+  readCallCount: () => number;
+  readCostUsd: () => number;
+  readModelNames: () => string[];
+};
 
 export type SpecRunInput = {
   specPath: string;
@@ -130,6 +134,7 @@ export async function runSpecFile(input: SpecRunInput): Promise<SpecReport> {
         baseUrl: app.baseUrl,
         elementTimeoutMs: app.elementTimeoutMs,
         secrets,
+        secretDescriptions: app.secretDescriptions,
       };
       await page.goto(app.baseUrl, { timeout: app.elementTimeoutMs });
 

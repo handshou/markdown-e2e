@@ -91,9 +91,20 @@ One file per spec, with one entry per step, keyed by the step's hash:
 
 A first run with no script is discovery: every step takes path 4.
 
-Limits: two interpretation attempts per step, with a time limit on each, then the step fails. A check that does not hold is never re-interpreted; it fails.
+Interpreting a step (path 4) in detail:
 
-Every wait has a configurable timeout, per app, with a default generous enough for a slow local stack.
+- The LLM sees only the page as it is now. When a step has several actions and a later one needs an element that appears only after an earlier one (a new page, an opened menu), it returns the actions it can ground, asks for another look, and is shown the page again after they have run. A step gets at most six looks.
+- A proposal is rejected, with the reasons sent back, when it does not fit the schema, names a secret that does not exist, has an action whose locator does not match exactly one visible element, or has checks that break the rules under "Spec format". Two rejections at the same look and the step fails as "could not be interpreted".
+- Once the actions have run, the checks are evaluated with the normal wait. If one does not hold, the LLM is asked once whether a locator was wrong. Its corrected checks are accepted only if they are the same checks in the same order, each looking for at least the same words, and a check that ties several texts to one element (a row containing A and B) keeps that element's role. If the corrected checks hold, the step is saved with a note in the report; otherwise the step fails as "expectation not met" with the first failure. This exists because a model sometimes picks the wrong role for the right text; it cannot turn a false expectation into a pass by saying less.
+- What is enforced without trusting the LLM: the words, numbers and quoted strings a check looks for. What rests on the LLM following its instructions: that the kind of element and the relation between texts ("in the same row") match what the expectation means. The report notes any expectation whose saved check leaves out one of its content words.
+
+Re-finding an element (path 5) changes one action's locator and nothing else. Checks are never re-found: a check that does not hold on replay fails.
+
+A spec starts in a fresh browser context at the app's base URL. A step whose script entry is written to disk is written as soon as that step passes, so a later failure does not lose earlier discoveries.
+
+Limits: two rejected proposals per look, a time limit on each LLM call, then the step fails.
+
+Every wait has a configurable timeout, per app (`elementTimeoutMs`, default 15 s), generous enough for a slow local stack.
 
 ## Swappable interfaces
 
@@ -102,7 +113,7 @@ Every wait has a configurable timeout, per app, with a default generous enough f
 | Finder | Scope at first build |
 |---|---|
 | `playwright-snapshot` (default) | Full: reads Playwright's accessibility snapshot of the page |
-| `cua-driver` | Light scaffold: attaches to the same browser over the Chrome DevTools Protocol and implements the interface. Headed runs on macOS only. Intended for what the snapshot misses, such as a map canvas |
+| `cua-driver` | Not built yet; the interface is defined so that it can be added. It would attach to the same browser over the Chrome DevTools Protocol, for headed runs on macOS only, for what the snapshot misses, such as a map canvas |
 
 Playwright always does the replay and the saving, whichever finder found the element.
 
@@ -110,11 +121,13 @@ Playwright always does the replay and the saving, whichever finder found the ele
 
 | Provider | How it authenticates |
 |---|---|
-| `claude-cli` (default) | The machine's existing `claude` login. Called with all tools disabled |
-| `anthropic-api` | `ANTHROPIC_API_KEY` in `.env.local` |
+| `claude-cli` (default) | The machine's existing `claude` login. Called with all tools disabled, no MCP servers, no user or project settings, and without the project's secret variables in its environment. No `--model` is passed unless one is configured |
+| `anthropic-api` (later) | `ANTHROPIC_API_KEY` in `.env.local` |
 | `codex-cli` (later) | The machine's `codex` login |
 
-Both are chosen in the project config, or with `--provider` and `--finder`.
+Both are chosen in the project config, or with `--provider`, `--finder` and `--model`.
+
+Page content reaches the prompt, so it is treated as untrusted: it is passed inside a fence with a random name, after the instructions, and the system prompt says it is data. With tools disabled, the most a hostile page can do is make the LLM propose bad actions or checks, which the runner then validates as above. Actions cannot navigate off the app under test, and a secret is not typed into a page on another origin.
 
 ## Running
 
@@ -178,15 +191,15 @@ The report is printed for people and saved as JSON under `.runs/` in the project
 
 ## Credentials
 
-Shell variables first, then `.env.local` in the project directory. A committed `template.env.local` documents every variable. Sign-in happens once per run and the session is reused by the specs that need it.
+Shell variables first, then `.env.local` in the project directory. A committed `template.env.local` documents every variable. Each spec that needs a signed-in user signs in as one of its steps for now; signing in once per run and reusing the session is planned and not built.
 
 ## Repository layout
 
 ```text
 packages/spec-format/      markdown parser, step hash, script schema
-packages/llm-provider/     provider interface; claude-cli, anthropic-api
-packages/element-finder/   finder interface; playwright-snapshot, cua-driver scaffold
-packages/runner/           replay, heal loop, recording, report, command line
+packages/llm-provider/     provider interface; claude-cli (anthropic-api later)
+packages/element-finder/   finder interface; playwright-snapshot (cua-driver later)
+packages/runner/           replay, discovery, re-finding, report, command line (recording later)
 packages/credentials/      secret lookup per environment and app
 fixture-app/               small static app the tests run against
 examples/                  example project: config and specs for the fixture app
