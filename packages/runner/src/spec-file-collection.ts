@@ -5,7 +5,7 @@ import { UsageOrConfigError } from "./project-config.ts";
 async function collectMarkdownFilesUnder(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const found: string[] = [];
-  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const entry of entries.toSorted((a, b) => a.name.localeCompare(b.name))) {
     if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
     const entryPath = join(directory, entry.name);
     if (entry.isDirectory()) found.push(...(await collectMarkdownFilesUnder(entryPath)));

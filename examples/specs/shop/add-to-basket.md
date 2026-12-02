@@ -1,6 +1,7 @@
 ---
 app: shop
 ---
+
 # Add a product to the basket
 
 1. Open the product list and click "Blue mug".

@@ -56,7 +56,7 @@ export async function loadProjectSecrets(options: {
     const value = options.shellEnvironment[secretName] ?? envFileValues.get(secretName);
     if (value !== undefined && value !== "") valueByName.set(secretName, value);
   }
-  const longestFirst = [...valueByName].sort(([, a], [, b]) => b.length - a.length);
+  const longestFirst = [...valueByName].toSorted(([, a], [, b]) => b.length - a.length);
 
   return {
     secretNames: options.secretNames,
