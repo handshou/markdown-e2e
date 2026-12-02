@@ -140,6 +140,33 @@ describe("script file schema", () => {
     }
   });
 
+  it.each(["disabled", "enabled"])("accepts a %s check with a locator", (kind) => {
+    const check = { kind, expectation: 1, locator: { role: "button", name: "Place order" } };
+    const json = JSON.stringify({
+      schemaVersion: 1,
+      steps: [{ ...scriptFile.steps[0], checks: [check] }],
+    });
+    expect(parseScriptFileJson(json, "x").steps[0]?.checks).toEqual([check]);
+  });
+
+  it.each(["disabled", "enabled"])(
+    "rejects a %s check with no locator or with a field it does not know",
+    (kind) => {
+      const locator = { role: "button", name: "Place order" };
+      for (const check of [
+        { kind, expectation: 1 },
+        { kind, expectation: 1, locator, value: "true" },
+        { kind, locator },
+      ]) {
+        const json = JSON.stringify({
+          schemaVersion: 1,
+          steps: [{ ...scriptFile.steps[0], checks: [check] }],
+        });
+        expect(() => parseScriptFileJson(json, "x")).toThrow(ScriptFileInvalidError);
+      }
+    },
+  );
+
   it("puts the script file beside the spec", () => {
     expect(scriptPathForSpecPath("specs/shop/add-to-basket.md")).toBe(
       "specs/shop/add-to-basket.script.json",

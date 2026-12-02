@@ -37,6 +37,17 @@ pnpm markdown-e2e run examples/specs/shop/gift-wrap-the-basket.md --no-llm
 
 The runner uploads only a file the step names, only from inside the project directory, and stops with an environment error (exit 3) when the file is missing.
 
+`place-an-order.md` expects a button to be disabled until a box is ticked, and enabled after:
+
+```markdown
+3. Go to the basket.
+   - Expect: the button "Place order" is disabled.
+4. Tick "I agree to the terms".
+   - Expect: the button "Place order" is enabled.
+```
+
+An expectation that says an element is disabled, greyed out, inactive or cannot be clicked is saved as a `disabled` check, and one that says enabled, active, clickable or can be clicked as an `enabled` check. The runner refuses a plain "is visible" check for either, because that would pass in both states. "is not enabled" and "is no longer disabled" are read as their opposites.
+
 ## Develop
 
 ```sh

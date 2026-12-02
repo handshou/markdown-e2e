@@ -132,6 +132,16 @@ export const scriptCheckSchema = z.discriminatedUnion("kind", [
     locator: elementLocatorSchema,
   }),
   z.strictObject({
+    kind: z.literal("disabled"),
+    expectation: expectationNumberSchema,
+    locator: elementLocatorSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("enabled"),
+    expectation: expectationNumberSchema,
+    locator: elementLocatorSchema,
+  }),
+  z.strictObject({
     kind: z.literal("count"),
     expectation: expectationNumberSchema,
     locator: elementLocatorSchema,
@@ -153,6 +163,7 @@ export const scriptCheckSchema = z.discriminatedUnion("kind", [
 
 export type ScriptAction = z.infer<typeof scriptActionSchema>;
 export type ScriptCheck = z.infer<typeof scriptCheckSchema>;
+export type ElementStateCheckKind = Extract<ScriptCheck, { kind: "disabled" | "enabled" }>["kind"];
 export type ScriptActionWithLocator = Extract<ScriptAction, { locator?: ElementLocator }>;
 
 export const savedStepEntrySchema = z.strictObject({

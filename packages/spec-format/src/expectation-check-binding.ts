@@ -1,9 +1,10 @@
 import type { SpecStep } from "./markdown-spec-parser.ts";
-import type { ElementLocator, ScriptCheck } from "./script-file-schema.ts";
+import type { ElementLocator, ElementStateCheckKind, ScriptCheck } from "./script-file-schema.ts";
 import {
   extractQuotedStrings,
   isNumericSpecToken,
   numberWordToDigits,
+  removeQuotedStrings,
   tokenizeSpecWords,
 } from "./spec-word-tokens.ts";
 
@@ -31,6 +32,43 @@ const NEGATION_WORDS = new Set([
   "empty",
   "nothing",
 ]);
+
+const WORDS_THAT_SAY_DISABLED = new Set([
+  "disabled",
+  "inactive",
+  "greyed",
+  "grayed",
+  "unclickable",
+]);
+const WORDS_THAT_SAY_ENABLED = new Set(["enabled", "active", "clickable"]);
+const WORD_THAT_SAYS_ENABLED_AFTER_BE = "clicked";
+const WORDS_THAT_NEGATE_AN_ELEMENT_STATE = new Set([
+  "not",
+  "no",
+  "never",
+  "cannot",
+  "t",
+  "neither",
+  "nor",
+  "without",
+]);
+const WORDS_SKIPPED_BETWEEN_NEGATION_AND_ELEMENT_STATE = new Set([
+  "longer",
+  "yet",
+  "be",
+  "being",
+  "currently",
+  "now",
+  "still",
+]);
+const WORDS_THAT_START_A_NEW_CLAUSE = new Set(["and", "but"]);
+const WORD_TAKEN_AS_LITERAL_TEXT = "";
+const NEGATING_PREFIX_WITH_HYPHEN = /(?<![\p{L}\p{N}])(?:un|non)-(?=\p{L})/giu;
+
+const OPPOSITE_ELEMENT_STATE: Record<ElementStateCheckKind, ElementStateCheckKind> = {
+  disabled: "enabled",
+  enabled: "disabled",
+};
 
 const EXPECTATION_WORDS_BY_ROLE: Record<string, readonly string[]> = {
   alert: ["alert", "error", "errors", "warning"],
@@ -69,6 +107,10 @@ const WORDS_THAT_DESCRIBE_RATHER_THAN_CLAIM = new Set([
   ..."visible present called named labelled labeled titled text page screen".split(" "),
   ...Object.values(EXPECTATION_WORDS_BY_ROLE).flat(),
   ...NEGATION_WORDS,
+  ...WORDS_THAT_SAY_DISABLED,
+  ...WORDS_THAT_SAY_ENABLED,
+  ...WORDS_THAT_NEGATE_AN_ELEMENT_STATE,
+  WORD_THAT_SAYS_ENABLED_AFTER_BE,
 ]);
 
 function stemSpecWord(token: string): string {
@@ -144,6 +186,127 @@ export function listWordsExpectationMustShow(expectation: string): string[] {
   ];
 }
 
+function isElementStateCheck(
+  check: ScriptCheck,
+): check is Extract<ScriptCheck, { kind: ElementStateCheckKind }> {
+  return check.kind === "disabled" || check.kind === "enabled";
+}
+
+function splitIntoClausesThatMayClaimAnElementState(expectation: string): string[][] {
+  const clauses: string[][] = [];
+  const withoutLiteralText = removeQuotedStrings(expectation).replace(
+    NEGATING_PREFIX_WITH_HYPHEN,
+    "not ",
+  );
+  for (const sentence of withoutLiteralText.split(/[.!?:]\s+/)) {
+    let sentenceHasWord = false;
+    for (const phrase of sentence.split(/[,;]/)) {
+      let clause: string[] = [];
+      for (const word of phrase.match(/[\p{L}\p{N}]+/gu) ?? []) {
+        const token =
+          sentenceHasWord && /^\p{Lu}/u.test(word)
+            ? WORD_TAKEN_AS_LITERAL_TEXT
+            : word.toLowerCase();
+        sentenceHasWord = true;
+        if (WORDS_THAT_START_A_NEW_CLAUSE.has(token)) {
+          clauses.push(clause);
+          clause = [];
+        } else {
+          clause.push(token);
+        }
+      }
+      clauses.push(clause);
+    }
+  }
+  return clauses;
+}
+
+function readElementStateWord(
+  clause: readonly string[],
+  index: number,
+): ElementStateCheckKind | undefined {
+  const token = clause[index] as string;
+  if (WORDS_THAT_SAY_DISABLED.has(token)) return "disabled";
+  if (WORDS_THAT_SAY_ENABLED.has(token)) return "enabled";
+  if (token === WORD_THAT_SAYS_ENABLED_AFTER_BE && clause[index - 1] === "be") return "enabled";
+  return undefined;
+}
+
+function readNegationOfElementStateWord(
+  clause: readonly string[],
+  stateWordIndex: number,
+): "negated" | "plain" | "unclear" {
+  const wordsBefore = clause.slice(0, stateWordIndex);
+  for (const token of wordsBefore.toReversed()) {
+    if (WORDS_THAT_NEGATE_AN_ELEMENT_STATE.has(token)) return "negated";
+    if (!WORDS_SKIPPED_BETWEEN_NEGATION_AND_ELEMENT_STATE.has(token)) break;
+  }
+  return wordsBefore.some((token) => WORDS_THAT_NEGATE_AN_ELEMENT_STATE.has(token))
+    ? "unclear"
+    : "plain";
+}
+
+export type ElementStateClaims = {
+  states: ElementStateCheckKind[];
+  wordsWithUnclearNegation: string[];
+};
+
+export function readElementStatesExpectationClaims(expectation: string): ElementStateClaims {
+  const states = new Set<ElementStateCheckKind>();
+  const wordsWithUnclearNegation = new Set<string>();
+  for (const clause of splitIntoClausesThatMayClaimAnElementState(expectation)) {
+    for (const [index, token] of clause.entries()) {
+      const stated = readElementStateWord(clause, index);
+      if (!stated) continue;
+      const negation = readNegationOfElementStateWord(clause, index);
+      if (negation === "unclear") wordsWithUnclearNegation.add(token);
+      else states.add(negation === "negated" ? OPPOSITE_ELEMENT_STATE[stated] : stated);
+    }
+  }
+  return { states: [...states], wordsWithUnclearNegation: [...wordsWithUnclearNegation] };
+}
+
+function listElementStateBindingProblems(
+  expectation: string,
+  ownChecks: readonly ScriptCheck[],
+): string[] {
+  const claims = readElementStatesExpectationClaims(expectation);
+  if (claims.wordsWithUnclearNegation.length > 0) {
+    return [
+      `the expectation uses ${claims.wordsWithUnclearNegation.map((word) => `"${word}"`).join(", ")} after a negation that is not next to it, so it is not clear whether an element should be enabled or disabled. Reword the expectation to say "is enabled" or "is disabled"`,
+    ];
+  }
+  const quotedTexts = extractQuotedStrings(expectation);
+  const wordsThatMustShow = listWordsExpectationMustShow(expectation);
+  const problems: string[] = [];
+  for (const state of claims.states) {
+    if (!ownChecks.some((check) => check.kind === state)) {
+      problems.push(
+        `the expectation says an element is ${state}, so it needs a check of kind "${state}". The other kinds of check pass whether or not the element is ${state}`,
+      );
+    }
+  }
+  for (const check of ownChecks.filter(isElementStateCheck)) {
+    if (!claims.states.includes(check.kind)) {
+      problems.push(
+        `the check passes only when an element is ${check.kind}, but the expectation does not say that anything is ${check.kind}`,
+      );
+    }
+    const checkTexts = [...listCheckClaimTexts(check), ...listCheckEnclosingTexts(check)];
+    const checkTokens = new Set(checkTexts.flatMap(tokenizeSpecWords));
+    const namesElementFromExpectation =
+      quotedTexts.length > 0
+        ? quotedTexts.some((quoted) => checkTexts.some((text) => text.includes(quoted)))
+        : wordsThatMustShow.length === 0 || wordsThatMustShow.some((word) => checkTokens.has(word));
+    if (!namesElementFromExpectation) {
+      problems.push(
+        `the "${check.kind}" check must find its element by a text the expectation quotes, or by a number or capitalised word it states`,
+      );
+    }
+  }
+  return problems;
+}
+
 function describeRoleOnlyProblem(
   check: ScriptCheck,
   expectationTokens: Set<string>,
@@ -197,6 +360,9 @@ export function findExpectationBindingProblems(
       const roleOnlyProblem = describeRoleOnlyProblem(check, expectationTokens);
       if (roleOnlyProblem) problems.push(`${label}: ${roleOnlyProblem}.`);
     }
+    for (const stateProblem of listElementStateBindingProblems(expectation, ownChecks)) {
+      problems.push(`${label}: ${stateProblem}.`);
+    }
 
     const claimTexts = ownChecks.flatMap(listCheckClaimTexts);
     for (const quoted of extractQuotedStrings(expectation)) {
@@ -243,8 +409,10 @@ export function listExpectationWordsNotChecked(
     }),
   );
   const unchecked = tokenizeSpecWords(expectation).filter(
-    (token) =>
-      !WORDS_THAT_DESCRIBE_RATHER_THAN_CLAIM.has(token) && !coveringStems.has(stemSpecWord(token)),
+    (token, index, tokens) =>
+      !WORDS_THAT_DESCRIBE_RATHER_THAN_CLAIM.has(token) &&
+      !coveringStems.has(stemSpecWord(token)) &&
+      !(token === "out" && WORDS_THAT_SAY_DISABLED.has(tokens[index - 1] ?? "")),
   );
   return [...new Set(unchecked)];
 }

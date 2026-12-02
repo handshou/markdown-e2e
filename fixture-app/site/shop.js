@@ -75,6 +75,18 @@ async function showGiftWrapOptionIfSwitchedOn() {
   document.getElementById("gift-wrap-option").hidden = false;
 }
 
+function showPlaceOrderSection() {
+  const termsCheckbox = document.getElementById("terms-checkbox");
+  const placeOrderButton = document.getElementById("place-order-button");
+  termsCheckbox.addEventListener("change", () => {
+    placeOrderButton.disabled = !termsCheckbox.checked;
+  });
+  placeOrderButton.addEventListener("click", () => {
+    document.getElementById("place-order-message").textContent = "Order placed";
+  });
+  document.getElementById("place-order-section").hidden = false;
+}
+
 function countCsvDataRows(csvText) {
   const lines = csvText.split(/\r?\n/).filter((line) => line.trim() !== "");
   return Math.max(lines.length - 1, 0);
@@ -179,6 +191,7 @@ const shopPageSetup = {
       const total = document.getElementById("basket-total");
       total.textContent = `${slugs.length} ${slugs.length === 1 ? "item" : "items"} in your basket`;
       total.hidden = false;
+      showPlaceOrderSection();
       void showGiftWrapOptionIfSwitchedOn();
     }, BASKET_ROWS_DELAY_MS);
   },

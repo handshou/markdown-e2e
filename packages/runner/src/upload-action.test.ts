@@ -303,10 +303,10 @@ describe("the committed example scripts", () => {
     const specNames = (await readdir(committedExampleSpecsDirectory))
       .filter((fileName) => fileName.endsWith(".md"))
       .map((fileName) => fileName.replace(/\.md$/, ""));
-    expect(specNames).toHaveLength(5);
+    expect(specNames).toHaveLength(6);
     const report = await replayWithoutLlm([join(project.projectDirectory, "specs")], true);
     expect(report.exitCode).toBe(0);
-    expect(report.summary).toMatchObject({ specs: 5, specsPassed: 5, llmCalls: 0 });
+    expect(report.summary).toMatchObject({ specs: 6, specsPassed: 6, llmCalls: 0 });
     for (const specName of specNames) {
       expect(await project.readScriptText(specName)).toBe(
         await readFile(join(committedExampleSpecsDirectory, `${specName}.script.json`), "utf8"),

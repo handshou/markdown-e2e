@@ -117,6 +117,39 @@ export const HAND_WRITTEN_EXAMPLE_SCRIPTS: Record<string, HandWrittenStepEntry[]
       ],
     },
   ],
+  "place-an-order": [
+    {
+      actions: [
+        { kind: "click", locator: { role: "link", name: "Products" } },
+        { kind: "click", locator: { role: "link", name: "Green bowl" } },
+      ],
+      checks: [
+        { kind: "visible", expectation: 1, locator: { role: "heading", name: "Green bowl" } },
+      ],
+    },
+    {
+      actions: [{ kind: "click", locator: { role: "button", name: "Add to basket" } }],
+      checks: [
+        {
+          kind: "visible",
+          expectation: 1,
+          locator: { role: "status", containing: ["Basket: 1 item"] },
+        },
+      ],
+    },
+    {
+      actions: [{ kind: "click", locator: { role: "link", name: "Basket" } }],
+      checks: [
+        { kind: "disabled", expectation: 1, locator: { role: "button", name: "Place order" } },
+      ],
+    },
+    {
+      actions: [{ kind: "check", locator: { role: "checkbox", name: "I agree to the terms" } }],
+      checks: [
+        { kind: "enabled", expectation: 1, locator: { role: "button", name: "Place order" } },
+      ],
+    },
+  ],
   "import-orders": [
     {
       actions: [{ kind: "click", locator: { role: "link", name: "Import" } }],

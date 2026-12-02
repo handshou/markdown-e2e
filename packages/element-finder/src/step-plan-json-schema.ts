@@ -76,7 +76,10 @@ export const STEP_PLAN_JSON_SCHEMA = {
       items: {
         type: "object",
         properties: {
-          kind: { type: "string", enum: ["visible", "hidden", "count", "value", "url"] },
+          kind: {
+            type: "string",
+            enum: ["visible", "hidden", "disabled", "enabled", "count", "value", "url"],
+          },
           expectation: { type: "integer", description: "Which expectation, counting from 1" },
           locator: locatorJsonSchema,
           count: { type: "integer" },

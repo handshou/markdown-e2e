@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "steps": [
+    {
+      "stepHash": "e716c87387bb27df",
+      "stepText": "Open the product list and click \"Green bowl\".",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Products",
+            "within": {
+              "role": "navigation",
+              "name": "Main"
+            }
+          }
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Green bowl"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "heading",
+            "name": "Green bowl"
+          }
+        }
+      ]
+    },
+    {
+      "stepHash": "409b6a7ecdf01426",
+      "stepText": "Click \"Add to basket\".",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Add to basket"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "visible",
+          "expectation": 1,
+          "locator": {
+            "role": "status",
+            "containing": [
+              "basket",
+              "1 item"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "stepHash": "3d8c905157db5724",
+      "stepText": "Go to the basket.",
+      "actions": [
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Basket",
+            "within": {
+              "role": "navigation",
+              "name": "Main"
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "disabled",
+          "expectation": 1,
+          "locator": {
+            "role": "button",
+            "name": "Place order"
+          }
+        }
+      ]
+    },
+    {
+      "stepHash": "7dea76b9b99f4481",
+      "stepText": "Tick \"I agree to the terms\".",
+      "actions": [
+        {
+          "kind": "check",
+          "locator": {
+            "role": "checkbox",
+            "name": "I agree to the terms"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "kind": "enabled",
+          "expectation": 1,
+          "locator": {
+            "role": "button",
+            "name": "Place order"
+          }
+        }
+      ]
+    }
+  ]
+}

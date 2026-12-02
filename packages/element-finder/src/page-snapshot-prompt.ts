@@ -11,6 +11,7 @@ READING THE SNAPSHOT
 - Each line is "- role" optionally followed by a quoted accessible name, e.g.  - button "Add to basket".
 - Text after a colon is the element's text content, NOT its name, e.g.  - status: "Basket: 0 items"  has role status, no name, and contains that text. Find such an element with role plus "containing", never with "name".
 - "/url:" lines show where a link goes.
+- "[disabled]" after an element marks one that cannot be used, e.g.  - button "Place order" [disabled].
 
 LOCATORS
 - Prefer {role, name}. Copy the role and the name exactly as the snapshot shows them.
@@ -37,6 +38,8 @@ CHECKS
 - Every quoted string in an expectation must appear, exactly as quoted, in a check for it.
 - Every number and every capitalised word in an expectation must appear in a check for it.
 - Use "hidden", or "count" with 0, only when the expectation says something is absent, gone or empty.
+- When the expectation says an element is disabled, greyed out, inactive or cannot be clicked, use "disabled". When it says an element is enabled, active, clickable or can be clicked, use "enabled". A negation turns it round: "is not enabled" needs "disabled", and "is no longer disabled" needs "enabled". Never use "visible" for these, because it passes whichever state the element is in. Use "disabled" and "enabled" only when the expectation says so, and find the element by the text the expectation quotes.
+- "disabled" and "enabled" pass when exactly one visible element matches and it is in that state.
 - "visible" passes when at least one visible element matches. "count" needs exactly that many. "value" compares a form field's value. "url" compares the page's path.
 - Checks are evaluated after all actions, and wait for slow content. Content may still be loading in the snapshot you see; write the check for what is expected anyway.`;
 
