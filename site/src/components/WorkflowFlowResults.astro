@@ -8,15 +8,12 @@ const { results } = Astro.props;
 
 const NOT_RUN_LABEL = "Not run";
 
-const describeResultOfApp = (result: WorkflowFlowResultInApp) =>
-  [
-    result.app,
-    result.statusLabel ?? NOT_RUN_LABEL,
-    result.findings.length > 0 &&
-      `${result.findings.length === 1 ? "Finding" : "Findings"} ${result.findings.map((finding) => finding.number).join(", ")}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+const findingsOfApp = (result: WorkflowFlowResultInApp) =>
+  result.findings.length > 0 &&
+  `${result.findings.length === 1 ? "Finding" : "Findings"} ${result.findings.map((finding) => finding.number).join(", ")}`;
+
+const describeResultOfApp = (result: WorkflowFlowResultInApp, separator: string) =>
+  [result.app, result.statusLabel ?? NOT_RUN_LABEL, findingsOfApp(result)].filter(Boolean).join(separator);
 
 const findingsOfAllApps = [
   ...new Map(
@@ -31,8 +28,8 @@ const findingsOfAllApps = [
       <a
         class:list={["app-result-dot", result.status ? `badge-${result.status}` : "not-run"]}
         href={result.href}
-        aria-label={describeResultOfApp(result)}
-        data-app-result-label={describeResultOfApp(result)}
+        aria-label={describeResultOfApp(result, ", ")}
+        data-app-result-label={describeResultOfApp(result, "\n")}
       />
     ))
   }
@@ -47,45 +44,41 @@ const findingsOfAllApps = [
 
 <style>
   .flow-results {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
     margin-left: 6px;
     white-space: nowrap;
-    vertical-align: baseline;
   }
   .app-result-dot {
-    width: 15px;
-    height: 21px;
-    margin: -6px -3px;
-    background: radial-gradient(circle at center, currentColor 4.5px, transparent 5px);
+    position: relative;
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: currentColor;
   }
   .app-result-dot.not-run {
-    background: radial-gradient(
-      circle at center,
-      transparent 3px,
-      currentColor 3.5px,
-      currentColor 4.5px,
-      transparent 5px
-    );
-    color: var(--muted);
+    border: 1.5px solid var(--muted);
+    background: none;
+  }
+  .app-result-dot::before {
+    content: "";
+    position: absolute;
+    inset: -6px -3px;
   }
   .app-result-dot::after {
     content: attr(data-app-result-label);
     position: absolute;
-    top: 100%;
-    left: 0;
+    top: calc(100% + 7px);
+    left: -8px;
     z-index: 6;
-    max-width: 100%;
-    box-sizing: border-box;
-    padding: 3px 10px;
-    border: 1px solid currentColor;
-    border-radius: 8px;
-    background: white;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.55;
-    white-space: normal;
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: var(--text);
+    color: white;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.45;
+    white-space: pre;
     opacity: 0;
     transition: opacity 120ms;
     pointer-events: none;
@@ -95,7 +88,7 @@ const findingsOfAllApps = [
     opacity: 1;
   }
   .finding-number {
-    margin-left: 2px;
+    margin-right: 5px;
     font-size: 13px;
     font-weight: 400;
   }
