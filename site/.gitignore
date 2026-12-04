@@ -3,4 +3,5 @@ dist/
 .astro/
 .vercel/
 public/sessions/
+public/flow-site/
 .env*

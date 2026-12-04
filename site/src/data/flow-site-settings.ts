@@ -13,6 +13,8 @@ const moduleWorkflowSchema = z.object({
 
 const flowSiteSettingsSchema = z.object({
   siteName: z.string().default("End-to-end flows"),
+  headerLogo: z.object({ file: z.string(), alt: z.string() }).optional(),
+  headerLinks: z.array(z.object({ label: z.string(), href: z.string() })).default([]),
   workflows: z.array(moduleWorkflowSchema).default([]),
 });
 
@@ -26,3 +28,9 @@ export const FLOW_SITE_SETTINGS = flowSiteSettingsSchema.parse(
     ? JSON.parse(readFileSync(FLOW_SITE_SETTINGS_FILE, "utf8"))
     : {},
 );
+
+export const FLOW_SITE_HEADER_LOGO_FILE = FLOW_SITE_SETTINGS.headerLogo
+  ? join(FLOW_SITE_CONTENT_DIRECTORY, FLOW_SITE_SETTINGS.headerLogo.file)
+  : undefined;
+
+export const FLOW_SITE_HEADER_LOGO_PUBLIC_DIRECTORY = "flow-site";

@@ -1,5 +1,6 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import { readFlowSiteHeaderLogo } from "../data/flow-site-header-logo.ts";
 import { FLOW_SITE_SETTINGS } from "../data/flow-site-settings.ts";
 
 interface Props {
@@ -8,6 +9,8 @@ interface Props {
   hasSideColumn?: boolean;
 }
 const { title, breadcrumbs = [], hasSideColumn = false } = Astro.props;
+const headerLogo = await readFlowSiteHeaderLogo();
+const opensThisSite = (href: string) => href.startsWith("/");
 ---
 
 <!doctype html>
@@ -21,7 +24,26 @@ const { title, breadcrumbs = [], hasSideColumn = false } = Astro.props;
   </head>
   <body>
     <header class="site-header">
-      <a class="site-name" href="/">{FLOW_SITE_SETTINGS.siteName}</a>
+      <a class="site-name" href="/">
+        {
+          headerLogo ? (
+            <img src={headerLogo.path} width={headerLogo.width} height={headerLogo.height} alt={headerLogo.alt} />
+          ) : (
+            FLOW_SITE_SETTINGS.siteName
+          )
+        }
+      </a>
+      {
+        FLOW_SITE_SETTINGS.headerLinks.length > 0 && (
+          <nav class="site-links">
+            {FLOW_SITE_SETTINGS.headerLinks.map((link) => (
+              <a href={link.href} class:list={{ "opens-this-site": opensThisSite(link.href) }}>
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        )
+      }
       <div class="site-header-end">
         <slot name="header-end" />
       </div>
@@ -126,9 +148,31 @@ const { title, breadcrumbs = [], hasSideColumn = false } = Astro.props;
     margin-left: auto;
   }
   .site-name {
+    display: flex;
+    align-items: center;
     color: var(--text);
     font-weight: 650;
     text-decoration: none;
+  }
+  .site-name img {
+    display: block;
+    width: auto;
+    height: 26px;
+    border: 0;
+    border-radius: 0;
+  }
+  .site-links {
+    display: flex;
+    gap: 20px;
+  }
+  .site-links a {
+    color: var(--muted);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .site-links a.opens-this-site,
+  .site-links a:hover {
+    color: var(--text);
   }
   main {
     max-width: 1080px;

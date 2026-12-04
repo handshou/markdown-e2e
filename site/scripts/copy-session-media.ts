@@ -8,8 +8,12 @@ import {
   readSync,
   rmSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { FLOW_SITE_CONTENT_DIRECTORY } from "../src/data/flow-site-content-directory.ts";
+import {
+  FLOW_SITE_HEADER_LOGO_FILE,
+  FLOW_SITE_HEADER_LOGO_PUBLIC_DIRECTORY,
+} from "../src/data/flow-site-settings.ts";
 
 const siteDirectory = resolve(import.meta.dirname, "..");
 const sessionsDirectory = join(FLOW_SITE_CONTENT_DIRECTORY, "sessions");
@@ -26,6 +30,20 @@ function isGitLfsPointerNotVideo(file: string): boolean {
 }
 
 rmSync(publicSessionsDirectory, { recursive: true, force: true });
+
+const publicHeaderLogoDirectory = join(
+  siteDirectory,
+  "public",
+  FLOW_SITE_HEADER_LOGO_PUBLIC_DIRECTORY,
+);
+rmSync(publicHeaderLogoDirectory, { recursive: true, force: true });
+if (FLOW_SITE_HEADER_LOGO_FILE) {
+  mkdirSync(publicHeaderLogoDirectory, { recursive: true });
+  cpSync(
+    FLOW_SITE_HEADER_LOGO_FILE,
+    join(publicHeaderLogoDirectory, basename(FLOW_SITE_HEADER_LOGO_FILE)),
+  );
+}
 
 let copiedVideoCount = 0;
 for (const sessionId of existsSync(sessionsDirectory) ? readdirSync(sessionsDirectory) : []) {
