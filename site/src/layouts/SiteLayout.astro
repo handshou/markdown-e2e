@@ -48,7 +48,8 @@ const opensThisSite = (href: string) => href.startsWith("/");
         <slot name="header-end" />
       </div>
     </header>
-    <main class:list={{ "has-side-column": hasSideColumn }}>
+    <div class="page-scroll-area" data-page-scroll-area tabindex="-1">
+      <main class:list={{ "has-side-column": hasSideColumn }}>
       {
         breadcrumbs.length > 0 && (
           <p class="breadcrumbs">
@@ -62,11 +63,15 @@ const opensThisSite = (href: string) => href.startsWith("/");
         )
       }
       <slot />
-    </main>
+      </main>
+    </div>
   </body>
 </html>
 
 <script>
+  import { restorePageScrollAreaPosition } from "../client/restore-page-scroll-area-position.ts";
+
+  restorePageScrollAreaPosition();
   document.addEventListener("astro:before-preparation", (event) => {
     if (event.sourceElement instanceof HTMLElement && event.sourceElement.dataset.slide === "back") {
       event.direction = "back";
@@ -127,7 +132,11 @@ const opensThisSite = (href: string) => href.startsWith("/");
     box-sizing: border-box;
   }
   body {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
     margin: 0;
+    overflow: hidden;
     color: var(--text);
     font:
       16px/1.55 system-ui,
@@ -143,6 +152,12 @@ const opensThisSite = (href: string) => href.startsWith("/");
     align-items: center;
     padding: 10px 24px;
     border-bottom: 1px solid var(--line);
+  }
+  .page-scroll-area {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    outline: none;
   }
   .site-header-end {
     margin-left: auto;
