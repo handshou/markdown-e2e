@@ -1,0 +1,51 @@
+---
+import type { WorkflowFlowResultInApp } from "../data/workflow-chain-cards.ts";
+import StatusBadge from "./StatusBadge.astro";
+
+interface Props {
+  results: WorkflowFlowResultInApp[];
+}
+const { results } = Astro.props;
+---
+
+{
+  results.map((result) => (
+    <p class="flow-result">
+      <a class="app-name" href={result.href}>
+        {result.app}
+      </a>
+      {result.status && result.statusLabel ? (
+        <StatusBadge status={result.status} label={result.statusLabel} />
+      ) : (
+        <span class="muted">Not run</span>
+      )}
+      {result.findings.map((finding) => (
+        <a class="finding-number" href={finding.href} title="Finding">
+          {finding.number}
+        </a>
+      ))}
+    </p>
+  ))
+}
+
+<style>
+  .flow-result {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+    margin: 2px 0;
+  }
+  .app-name {
+    width: 108px;
+    color: var(--muted);
+    font-size: 14px;
+    text-decoration: none;
+  }
+  .app-name:hover {
+    color: var(--link);
+  }
+  .finding-number {
+    font-size: 13px;
+  }
+</style>

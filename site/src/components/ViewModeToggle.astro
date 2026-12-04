@@ -1,0 +1,59 @@
+---
+import { MODULE_WORKFLOWS } from "../data/module-workflows.ts";
+
+interface Props {
+  current: "overview" | "details";
+  detailsHref?: string;
+}
+const firstWorkflow = MODULE_WORKFLOWS[0];
+const firstFlowHref = `/flows/${firstWorkflow?.apps[0]}/${firstWorkflow?.stages[0]?.flow}/`;
+const { current, detailsHref = firstFlowHref } = Astro.props;
+---
+
+<div class="view-mode-toggle" role="group" aria-label="View">
+  <a href="/" aria-current={current === "overview" ? "page" : undefined} data-view-mode="overview">Overview</a>
+  <a href={detailsHref} aria-current={current === "details" ? "page" : undefined} data-view-mode="details">Details</a>
+</div>
+
+<script>
+  const LAST_OPENED_FLOW_PATH_KEY = "last-opened-flow-path";
+
+  document.addEventListener("astro:page-load", () => {
+    const detailsLink = document.querySelector<HTMLAnchorElement>('.view-mode-toggle a[data-view-mode="details"]');
+    if (!detailsLink) return;
+    if (detailsLink.hasAttribute("aria-current")) {
+      localStorage.setItem(LAST_OPENED_FLOW_PATH_KEY, location.pathname);
+      return;
+    }
+    const lastOpenedFlowPath = localStorage.getItem(LAST_OPENED_FLOW_PATH_KEY);
+    if (!lastOpenedFlowPath) return;
+    const flowIsStillOnThisPage = [...document.querySelectorAll<HTMLAnchorElement>("main a[href]")].some(
+      (link) => link.getAttribute("href") === lastOpenedFlowPath,
+    );
+    if (flowIsStillOnThisPage) detailsLink.setAttribute("href", lastOpenedFlowPath);
+  });
+</script>
+
+<style>
+  .view-mode-toggle {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+  }
+  .view-mode-toggle a {
+    padding: 6px 18px;
+    border-radius: 999px;
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .view-mode-toggle a:hover {
+    color: var(--link);
+  }
+  .view-mode-toggle a[aria-current] {
+    background: var(--text);
+    color: #fff;
+  }
+</style>

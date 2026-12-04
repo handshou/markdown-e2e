@@ -1,0 +1,275 @@
+---
+import { ClientRouter } from "astro:transitions";
+import { FLOW_SITE_SETTINGS } from "../data/flow-site-settings.ts";
+
+interface Props {
+  title: string;
+  breadcrumbs?: { label: string; href: string }[];
+  hasSideColumn?: boolean;
+}
+const { title, breadcrumbs = [], hasSideColumn = false } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · {FLOW_SITE_SETTINGS.siteName}</title>
+    <ClientRouter />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="site-name" href="/">{FLOW_SITE_SETTINGS.siteName}</a>
+      <nav>
+        <a href="/">Overview</a>
+        <a href="/sessions/">Sessions</a>
+      </nav>
+      <div class="site-header-end">
+        <slot name="header-end" />
+      </div>
+    </header>
+    <main class:list={{ "has-side-column": hasSideColumn }}>
+      {
+        breadcrumbs.length > 0 && (
+          <p class="breadcrumbs">
+            {breadcrumbs.map((crumb) => (
+              <>
+                <a href={crumb.href}>{crumb.label}</a>
+                <span> / </span>
+              </>
+            ))}
+          </p>
+        )
+      }
+      <slot />
+    </main>
+  </body>
+</html>
+
+<script>
+  document.addEventListener("astro:before-preparation", (event) => {
+    if (event.sourceElement instanceof HTMLElement && event.sourceElement.dataset.slide === "back") {
+      event.direction = "back";
+    }
+  });
+  document.addEventListener("astro:before-swap", (event) => {
+    if (event.sourceElement instanceof HTMLElement && event.sourceElement.hasAttribute("data-open-without-transition")) {
+      event.viewTransition.ready.catch(() => undefined);
+      event.viewTransition.skipTransition();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, video")) return;
+    const relation = event.key === "ArrowRight" ? "next" : event.key === "ArrowLeft" ? "prev" : undefined;
+    if (!relation) return;
+    document.querySelector<HTMLAnchorElement>(`a[rel="${relation}"]`)?.click();
+  });
+</script>
+
+<style is:global>
+  @keyframes flow-content-leave-to-left {
+    to {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+  @keyframes flow-content-leave-to-right {
+    to {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  @keyframes flow-content-enter-from-right {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  @keyframes flow-content-enter-from-left {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+  :root {
+    --text: #111827;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --surface: #f9fafb;
+    --surface-alternate: #f1f3f5;
+    --link: #1d4ed8;
+    --good: #15803d;
+    --warn: #b45309;
+    --bad: #b91c1c;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    color: var(--text);
+    font:
+      16px/1.55 system-ui,
+      sans-serif;
+  }
+  a {
+    color: var(--link);
+  }
+  .site-header {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .site-header nav {
+    display: flex;
+    gap: 16px;
+  }
+  .site-header-end {
+    margin-left: auto;
+  }
+  .site-name {
+    color: var(--text);
+    font-weight: 650;
+    text-decoration: none;
+  }
+  main {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  main.has-side-column {
+    max-width: 1360px;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    line-height: 1.25;
+  }
+  h2 {
+    margin: 40px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+    font-size: 20px;
+  }
+  .breadcrumbs,
+  .muted {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .breadcrumbs {
+    margin: 0 0 8px;
+  }
+  .lead {
+    margin: 0 0 16px;
+    font-size: 18px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  th,
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .table-scroll {
+    overflow-x: auto;
+  }
+  code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--surface);
+    font-size: 0.9em;
+  }
+  pre {
+    overflow-x: auto;
+    padding: 12px;
+    border-radius: 6px;
+    background: var(--surface);
+  }
+  pre code {
+    padding: 0;
+  }
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-passes,
+  .badge-fixed {
+    color: var(--good);
+  }
+  .badge-passes-by-timing,
+  .badge-unstable,
+  .badge-open {
+    color: var(--warn);
+  }
+  .badge-blocked,
+  .badge-fails {
+    color: var(--bad);
+  }
+  .badge-intended {
+    color: var(--muted);
+  }
+  .card-list {
+    display: grid;
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+  }
+  .card {
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .card h3 {
+    margin: 0 0 4px;
+    font-size: 17px;
+  }
+  .card p {
+    margin: 4px 0 0;
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 16px;
+    margin: 0;
+    font-size: 15px;
+  }
+  .facts dt {
+    color: var(--muted);
+  }
+  .facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .prose table {
+    display: block;
+    overflow-x: auto;
+  }
+</style>

@@ -1,0 +1,24 @@
+{
+  "siteName": "Example shop end-to-end flows",
+  "workflows": [
+    {
+      "id": "basket",
+      "title": "Basket",
+      "apps": ["shop"],
+      "stages": [
+        {
+          "label": "Add to basket",
+          "flow": "add-to-basket"
+        },
+        {
+          "label": "Place an order",
+          "flow": "place-an-order"
+        },
+        {
+          "label": "Gift wrap",
+          "flow": "gift-wrap-the-basket"
+        }
+      ]
+    }
+  ]
+}

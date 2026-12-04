@@ -1,0 +1,113 @@
+---
+import { getCollection, render } from "astro:content";
+import FindingList from "../../../components/FindingList.astro";
+import StatusBadge from "../../../components/StatusBadge.astro";
+import { readMarkdownTitle } from "../../../data/markdown-title.ts";
+import { formatSessionDateRange } from "../../../data/session-dates.ts";
+import { FLOW_RESULT_STATUS_LABELS, readSessionFlowResults } from "../../../data/session-flow-results.ts";
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+
+export async function getStaticPaths() {
+  const sessions = await getCollection("sessions");
+  return sessions.map((session) => ({ params: { session: session.id }, props: { session } }));
+}
+
+const { session } = Astro.props;
+const { Content } = await render(session);
+const belongsToSession = (entry: { id: string }) => entry.id.startsWith(`${session.id}/`);
+const findings = (await getCollection("findings", belongsToSession)).toSorted((a, b) => a.id.localeCompare(b.id));
+const notes = (await getCollection("notes", belongsToSession)).toSorted((a, b) => a.id.localeCompare(b.id));
+const flowTitles = new Map(
+  (await getCollection("flows")).map((flow) => [flow.id, readMarkdownTitle(flow.body, flow.id)]),
+);
+const results = await readSessionFlowResults(session.id);
+const apps = [...new Set(results.map((result) => result.app))];
+const findingNumber = (findingName: string) => findingName.split("-")[0] ?? findingName;
+const { data } = session;
+---
+
+<SiteLayout title={data.title} breadcrumbs={[{ label: "Sessions", href: "/sessions/" }]}>
+  <h1>{data.title}</h1>
+  <p class="muted">{formatSessionDateRange(data.startDate, data.endDate)}</p>
+
+  <div class="prose"><Content /></div>
+
+  <h2>Results</h2>
+  {
+    apps.map((app) => (
+      <>
+        <h3>{app}</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Flow</th>
+                <th>Result</th>
+                <th>Replays</th>
+                <th>Findings</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {results
+                .filter((result) => result.app === app)
+                .map((result) => (
+                  <tr>
+                    <td>
+                      <a href={`/flows/${result.app}/${result.flow}/`}>
+                        {flowTitles.get(`${result.app}/${result.flow}`) ?? result.flow}
+                      </a>
+                    </td>
+                    <td>
+                      <StatusBadge status={result.status} label={FLOW_RESULT_STATUS_LABELS[result.status]} />
+                    </td>
+                    <td>{result.replays}</td>
+                    <td>
+                      {result.findings.map((findingName) => (
+                        <>
+                          <a href={`/sessions/${session.id}/findings/${findingName}/`}>{findingNumber(findingName)}</a>{" "}
+                        </>
+                      ))}
+                    </td>
+                    <td>{result.note}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    ))
+  }
+
+  <h2>Findings</h2>
+  {findings.length > 0 ? <FindingList findings={findings} /> : <p>This session has no findings.</p>}
+
+  {
+    notes.length > 0 && (
+      <>
+        <h2>Notes</h2>
+        <ul>
+          {notes.map((note) => (
+            <li>
+              <a href={`/sessions/${note.id}/`}>{readMarkdownTitle(note.body, note.id)}</a>
+              <span class="muted"> {note.data.summary}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+
+  <details>
+    <summary>Versions and environment</summary>
+    <dl class="facts">
+      <dt>Environment</dt>
+      <dd>{data.environment}</dd>
+      {data.appBranch && <><dt>App branch</dt><dd><code>{data.appBranch}</code></dd></>}
+      {data.appPullRequest && <><dt>Pull request</dt><dd><a href={data.appPullRequest}>{data.appPullRequest}</a></dd></>}
+      {data.appCommit && <><dt>App commit</dt><dd><code>{data.appCommit.slice(0, 10)}</code></dd></>}
+      {data.flowsCommit && <><dt>Flows commit</dt><dd><code>{data.flowsCommit.slice(0, 10)}</code></dd></>}
+      {data.runnerCommit && <><dt>Runner commit</dt><dd><code>{data.runnerCommit.slice(0, 10)}</code></dd></>}
+    </dl>
+  </details>
+</SiteLayout>

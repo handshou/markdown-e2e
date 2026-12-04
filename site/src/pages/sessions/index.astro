@@ -1,0 +1,46 @@
+---
+import { getCollection } from "astro:content";
+import StatusBadge from "../../components/StatusBadge.astro";
+import { formatSessionDateRange } from "../../data/session-dates.ts";
+import { FLOW_RESULT_STATUSES, FLOW_RESULT_STATUS_LABELS, readSessionFlowResults } from "../../data/session-flow-results.ts";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+
+const sessions = (await getCollection("sessions")).toSorted(
+  (a, b) => b.data.startDate.getTime() - a.data.startDate.getTime(),
+);
+const sessionCards = await Promise.all(
+  sessions.map(async (session) => {
+    const results = await readSessionFlowResults(session.id);
+    return {
+      session,
+      statusCounts: FLOW_RESULT_STATUSES.map((status) => ({
+        status,
+        count: results.filter((result) => result.status === status).length,
+      })).filter((entry) => entry.count > 0),
+    };
+  }),
+);
+---
+
+<SiteLayout title="Sessions">
+  <h1>Sessions</h1>
+  <ul class="card-list">
+    {
+      sessionCards.map(({ session, statusCounts }) => (
+        <li class="card">
+          <h3>
+            <a href={`/sessions/${session.id}/`}>{session.data.title}</a>
+          </h3>
+          <p class="muted">{formatSessionDateRange(session.data.startDate, session.data.endDate)}</p>
+          <p>
+            {statusCounts.map(({ status, count }) => (
+              <>
+                <StatusBadge status={status} label={`${count} ${FLOW_RESULT_STATUS_LABELS[status].toLowerCase()}`} />{" "}
+              </>
+            ))}
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+</SiteLayout>

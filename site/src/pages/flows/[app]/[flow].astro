@@ -1,0 +1,385 @@
+---
+import { getCollection } from "astro:content";
+import StatusDot from "../../../components/StatusDot.astro";
+import WorkflowOneFlowGrid from "../../../components/WorkflowOneFlowGrid.astro";
+import ViewModeToggle from "../../../components/ViewModeToggle.astro";
+import { FLOW_CONTENT_SHORT_SLIDE } from "../../../data/flow-content-transition.ts";
+import { readFlowSpecOutline } from "../../../data/flow-spec-outline.ts";
+import { readLatestResultOfEachFlow } from "../../../data/latest-flow-results.ts";
+import { readMarkdownTitle } from "../../../data/markdown-title.ts";
+import { findWorkflowFlowPosition, formatStageLetter } from "../../../data/module-workflows.ts";
+import { FLOW_RESULT_STATUS_LABELS } from "../../../data/session-flow-results.ts";
+import { buildWorkflowChainCardsOfOneFlow } from "../../../data/workflow-chain-cards.ts";
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+
+export async function getStaticPaths() {
+  const flows = await getCollection("flows");
+  const flowTitles = new Map(flows.map((flow) => [flow.id, readMarkdownTitle(flow.body, flow.id)]));
+  const stepsOfEachFlow = new Map(flows.map((flow) => [flow.id, readFlowSpecOutline(flow.body ?? "").steps]));
+  return flows.map((flow) => {
+    const [app = "", name = ""] = flow.id.split("/");
+    return { params: { app, flow: name }, props: { flow, flowTitles, stepsOfEachFlow } };
+  });
+}
+
+const { flow, flowTitles, stepsOfEachFlow } = Astro.props;
+const markdown = flow.body ?? "";
+const title = readMarkdownTitle(markdown, flow.id);
+const outline = readFlowSpecOutline(markdown);
+const latestResults = await readLatestResultOfEachFlow();
+const latest = latestResults.get(flow.id);
+const position = findWorkflowFlowPosition(flow.id);
+const flowName = flow.id.split("/")[1] ?? "";
+const chainCards = position
+  ? buildWorkflowChainCardsOfOneFlow(
+      position.workflow,
+      position.app,
+      flowName,
+      (flowId) => stepsOfEachFlow.get(flowId),
+      latestResults,
+    )
+  : [];
+const appsThatHaveThisFlow = (position?.workflow.apps ?? []).filter((app) => flowTitles.has(`${app}/${flowName}`));
+const findingNumber = (findingName: string) => findingName.split("-")[0] ?? findingName;
+const allFindings = await getCollection("findings");
+const findingsOfThisFlow = (latest?.findings ?? []).map((findingName) => {
+  const findingId = `${latest?.sessionId}/findings/${findingName}`;
+  const finding = allFindings.find((entry) => entry.id === findingId);
+  return {
+    number: findingNumber(findingName),
+    title: finding ? readMarkdownTitle(finding.body, findingName) : findingName,
+    href: `/sessions/${findingId}/`,
+  };
+});
+---
+
+<SiteLayout title={title} hasSideColumn>
+  <ViewModeToggle slot="header-end" current="details" detailsHref={`/flows/${flow.id}/`} />
+  <div transition:name="flow-content" transition:animate={FLOW_CONTENT_SHORT_SLIDE}>
+  <div class="flow-columns">
+  <div class="title-line">
+    <h1>
+      {title}
+      {latest && <StatusDot status={latest.status} label={FLOW_RESULT_STATUS_LABELS[latest.status]} />}
+    </h1>
+    {
+      appsThatHaveThisFlow.length > 1 && (
+        <div class="app-switch" role="group" aria-label="App" transition:name="app-switch" transition:animate="none">
+          {appsThatHaveThisFlow.map((app) => (
+            <a
+              href={`/flows/${app}/${flowName}/`}
+              aria-current={app === position?.app ? "page" : undefined}
+              data-open-without-transition
+            >
+              {app}
+            </a>
+          ))}
+        </div>
+      )
+    }
+  </div>
+  <aside class="flow-side-column" aria-label="Findings and notes of this flow">
+    {
+      findingsOfThisFlow.length > 0 && (
+        <section>
+          <h2>Findings</h2>
+          <ul>
+            {findingsOfThisFlow.map((finding) => (
+              <li>
+                <a href={finding.href}>
+                  <span class="finding-number">{finding.number}</span>
+                  {finding.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+    {
+      latest?.note && (
+        <section>
+          <h2>Note</h2>
+          <p>{latest.note}</p>
+        </section>
+      )
+    }
+  </aside>
+  <div class="flow-main-column">
+
+  {
+    chainCards.length > 0 ? (
+      <WorkflowOneFlowGrid cards={chainCards} />
+    ) : (
+      <ol class="steps">
+        {outline.steps.map((step) => (
+          <li value={step.number}>
+            {step.text}
+            {step.expectations.length > 0 && (
+              <ul>
+                {step.expectations.map((expectation) => (
+                  <li>{expectation}</li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ol>
+    )
+  }
+
+  {latest?.videoPath && <video controls preload="metadata" src={latest.videoPath} data-video-that-steps-follow />}
+
+  {
+    outline.prerequisites.length > 0 && (
+      <details>
+        <summary>Prerequisites ({outline.prerequisites.length})</summary>
+        <ul class="prerequisites">
+          {outline.prerequisites.map((prerequisite) => (
+            <li>
+              {prerequisite.sentence}
+              {prerequisite.neededFromStep && <span class="muted"> From step {prerequisite.neededFromStep}.</span>}
+            </li>
+          ))}
+        </ul>
+      </details>
+    )
+  }
+  <details>
+    <summary>Markdown <code>specs/{flow.id}.md</code></summary>
+    <pre class="markdown-source">{markdown.trim()}</pre>
+  </details>
+
+  {
+    position && (
+      <nav class="workflow-position" aria-label={position.workflow.title}>
+        <p class="muted">{position.workflow.title}</p>
+        <ol class="stage-strip">
+          {position.workflow.stages.map((stage, stageIndex) => (
+            <li>
+              <a
+                href={`/flows/${position.app}/${stage.flow}/`}
+                aria-current={stageIndex === position.stageIndex ? "page" : undefined}
+                data-slide={stageIndex < position.stageIndex ? "back" : undefined}
+              >
+                <span class="stage-number">{formatStageLetter(stageIndex)}</span>
+                {stage.label}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )
+  }
+
+  {
+    position && (
+      <nav class="previous-next" aria-label="Previous and next flow">
+        {position.previousFlowId ? (
+          <a rel="prev" data-slide="back" href={`/flows/${position.previousFlowId}/`}>
+            ← {flowTitles.get(position.previousFlowId)}
+            <span class="muted">{position.previousFlowId.split("/")[0]}</span>
+          </a>
+        ) : (
+          <span />
+        )}
+        {position.nextFlowId ? (
+          <a rel="next" href={`/flows/${position.nextFlowId}/`}>
+            {flowTitles.get(position.nextFlowId)} →<span class="muted">{position.nextFlowId.split("/")[0]}</span>
+          </a>
+        ) : (
+          <a rel="next" href="/">
+            Overview →
+          </a>
+        )}
+      </nav>
+    )
+  }
+  </div>
+  </div>
+  </div>
+</SiteLayout>
+
+<style>
+  .workflow-position {
+    margin-top: 32px;
+    font-size: 14px;
+  }
+  .workflow-position p {
+    margin: 0 0 4px;
+  }
+  .title-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .title-line h1 {
+    margin: 0;
+  }
+  .app-switch {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--surface-alternate);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .app-switch a {
+    padding: 4px 14px;
+    border-radius: 6px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .app-switch a[aria-current] {
+    background: white;
+    color: var(--text);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 1px 2px rgb(0 0 0 / 12%);
+  }
+  .stage-strip {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stage-strip a {
+    display: inline-block;
+    padding: 2px 0;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .stage-strip a[aria-current] {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .stage-strip a:hover,
+  .app-switch a:hover {
+    color: var(--text);
+  }
+  .stage-number {
+    margin-right: 4px;
+    opacity: 0.7;
+  }
+  .flow-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 16px 40px;
+    align-items: start;
+  }
+  .title-line {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .flow-main-column {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+  .flow-side-column {
+    position: sticky;
+    top: 16px;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: grid;
+    gap: 24px;
+    padding-top: 6px;
+    font-size: 15px;
+  }
+  .flow-side-column h2 {
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+    font-size: 18px;
+  }
+  .flow-side-column ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .flow-side-column a {
+    display: block;
+    padding-left: 10px;
+    border-left: 3px solid var(--warn);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .flow-side-column a:hover {
+    color: var(--link);
+  }
+  .finding-number {
+    display: block;
+    color: var(--warn);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .flow-side-column p {
+    margin: 0;
+    color: var(--muted);
+  }
+  @media (max-width: 1100px) {
+    .flow-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .flow-side-column {
+      position: static;
+      grid-column: 1;
+      grid-row: 2;
+      padding-top: 0;
+    }
+    .flow-main-column {
+      grid-row: 3;
+    }
+  }
+  video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: black;
+  }
+  .steps {
+    margin: 20px 0;
+    padding-left: 28px;
+  }
+  .steps > li {
+    margin-bottom: 10px;
+  }
+  .steps ul {
+    margin: 2px 0 0;
+    padding-left: 18px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  details {
+    margin: 8px 0;
+  }
+  summary {
+    cursor: pointer;
+  }
+  .prerequisites li {
+    margin-bottom: 6px;
+    font-size: 15px;
+  }
+  .markdown-source {
+    white-space: pre-wrap;
+    border: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .previous-next {
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .previous-next a {
+    display: grid;
+    text-decoration: none;
+  }
+  .previous-next a[rel="next"] {
+    text-align: right;
+  }
+</style>

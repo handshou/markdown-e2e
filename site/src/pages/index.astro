@@ -1,0 +1,76 @@
+---
+import { getCollection } from "astro:content";
+import FindingList from "../components/FindingList.astro";
+import ViewModeToggle from "../components/ViewModeToggle.astro";
+import WorkflowChain from "../components/WorkflowChain.astro";
+import { readFlowSpecOutline } from "../data/flow-spec-outline.ts";
+import { readLatestResultOfEachFlow } from "../data/latest-flow-results.ts";
+import { readMarkdownTitle } from "../data/markdown-title.ts";
+import { MODULE_WORKFLOWS, listAllWorkflowFlowIds } from "../data/module-workflows.ts";
+import { buildWorkflowChainCardsOfAllFlows } from "../data/workflow-chain-cards.ts";
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+const flows = await getCollection("flows");
+const stepsOfEachFlow = new Map(flows.map((flow) => [flow.id, readFlowSpecOutline(flow.body ?? "").steps]));
+const readStepsOfFlow = (flowId: string) => stepsOfEachFlow.get(flowId);
+const latestResults = await readLatestResultOfEachFlow();
+const workflowFlowIds = listAllWorkflowFlowIds();
+const flowsOutsideWorkflows = flows
+  .filter((flow) => !workflowFlowIds.has(flow.id))
+  .toSorted((a, b) => a.id.localeCompare(b.id));
+const openFindings = (await getCollection("findings", (finding) => finding.data.status === "open")).toSorted((a, b) =>
+  a.id.localeCompare(b.id),
+);
+---
+
+<SiteLayout title="Overview">
+  <ViewModeToggle slot="header-end" current="overview" />
+  {
+    MODULE_WORKFLOWS.map((workflow) => (
+      <section class="workflow">
+        <h1>{workflow.title}</h1>
+        <div class="workflow-tree">
+          {buildWorkflowChainCardsOfAllFlows(workflow, readStepsOfFlow, latestResults).map((card) => (
+            <WorkflowChain card={card} scale="all-flows" />
+          ))}
+        </div>
+      </section>
+    ))
+  }
+
+  {
+    flowsOutsideWorkflows.length > 0 && (
+      <>
+        <h2>Other flows</h2>
+        <ul>
+          {flowsOutsideWorkflows.map((flow) => (
+            <li>
+              <a href={`/flows/${flow.id}/`}>{readMarkdownTitle(flow.body, flow.id)}</a>
+              <span class="muted"> {flow.data.app}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+
+  {
+    openFindings.length > 0 && (
+      <>
+        <h2>Open findings</h2>
+        <FindingList findings={openFindings} />
+      </>
+    )
+  }
+</SiteLayout>
+
+<style>
+  .workflow + .workflow {
+    margin-top: 40px;
+  }
+  .workflow-tree {
+    display: grid;
+    gap: 28px;
+    margin-top: 20px;
+  }
+</style>

@@ -1,0 +1,45 @@
+[
+  {
+    "app": "shop",
+    "flow": "sign-in",
+    "status": "passes",
+    "replays": "1 of 1",
+    "findings": []
+  },
+  {
+    "app": "shop",
+    "flow": "add-to-basket",
+    "status": "passes",
+    "replays": "1 of 1",
+    "findings": []
+  },
+  {
+    "app": "shop",
+    "flow": "place-an-order",
+    "status": "passes",
+    "replays": "1 of 1",
+    "findings": []
+  },
+  {
+    "app": "shop",
+    "flow": "gift-wrap-the-basket",
+    "status": "passes",
+    "replays": "1 of 1",
+    "findings": [],
+    "note": "Needs the gift wrap option switched on."
+  },
+  {
+    "app": "shop",
+    "flow": "cancel-an-order",
+    "status": "passes",
+    "replays": "1 of 1",
+    "findings": []
+  },
+  {
+    "app": "shop",
+    "flow": "import-orders",
+    "status": "passes",
+    "replays": "1 of 1",
+    "findings": []
+  }
+]

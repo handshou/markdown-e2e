@@ -1,0 +1,305 @@
+---
+import type { WorkflowChainCard, WorkflowChainScale } from "../data/workflow-chain-cards.ts";
+import WorkflowFlowResults from "./WorkflowFlowResults.astro";
+
+interface Props {
+  card: WorkflowChainCard;
+  scale: WorkflowChainScale;
+}
+const { card, scale } = Astro.props;
+const flow = card.flowThatEndsHere;
+---
+
+<div class:list={["tree-branch", scale]}>
+  <div class="tree-card">
+    {
+      card.signIn && (
+        <div class="sign-in">
+          <a
+            class="sign-in-pill"
+            href={card.signIn.href}
+            transition:name={card.signIn.transitionName}
+            data-sign-in-before-first-step
+          >
+            <span class="flow-letter">{card.signIn.pillLabel}</span>
+            {card.signIn.stepText}
+          </a>
+          {scale === "all-flows" && <WorkflowFlowResults results={card.signIn.results} />}
+        </div>
+      )
+    }
+    {
+      card.picture && (
+        <a class="tree-picture" href={flow?.href} transition:name={card.picture.transitionName}>
+          {card.picture.path ? (
+            <img
+              src={card.picture.path}
+              data-large-picture-path={card.picture.largePicturePath}
+              width={card.picture.width}
+              height={card.picture.height}
+              alt={flow?.label ?? card.stepText ?? ""}
+              loading="lazy"
+            />
+          ) : (
+            <span class="no-picture" style={`aspect-ratio: ${card.picture.width} / ${card.picture.height}`}>
+              Not recorded
+            </span>
+          )}
+          {card.picture.stopSignTitle && (
+            <span class="stopped-early-sign" role="img" aria-label={card.picture.stopSignTitle} title={card.picture.stopSignTitle}>
+              🛑
+            </span>
+          )}
+        </a>
+      )
+    }
+    {
+      flow && (
+        <>
+          <h2>
+            <a href={flow.href}>
+              <span class="flow-letter">{flow.letter}</span>
+              {flow.label}
+            </a>
+          </h2>
+          <WorkflowFlowResults results={flow.results} />
+        </>
+      )
+    }
+    {
+      card.stepText && (
+        <p class="step-text">
+          {card.stepNumber !== undefined && <span class="step-number">{card.stepNumber}</span>}{" "}
+          {card.stepText}
+          {card.furtherStepCount > 0 && (
+            <span class="muted">
+              {" "}
+              +{card.furtherStepCount} {card.furtherStepCount === 1 ? "step" : "steps"}
+            </span>
+          )}
+        </p>
+      )
+    }
+    {
+      card.expectations.length > 0 && (
+        <ul class="expectations">
+          {card.expectations.map((expectation) => (
+            <li>{expectation}</li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+  {
+    card.children.length > 0 && (
+      <div class="tree-children">
+        {card.children.map((child) => (
+          <Astro.self card={child} scale={scale} />
+        ))}
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .tree-branch {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+  }
+  .tree-card {
+    flex: 0 0 300px;
+    min-width: 0;
+  }
+  .tree-children {
+    position: relative;
+    display: grid;
+    gap: 28px;
+    margin-left: 20px;
+    padding-left: 20px;
+    border-left: 2px solid var(--line);
+  }
+  .tree-children::before,
+  .tree-children > .tree-branch::before {
+    content: "";
+    position: absolute;
+    top: 70px;
+    left: -22px;
+    width: 20px;
+    border-top: 2px solid var(--line);
+  }
+  .tree-picture {
+    position: relative;
+    display: block;
+  }
+  .tree-picture img,
+  .no-picture {
+    display: block;
+    width: 100%;
+  }
+  .tree-picture img {
+    height: auto;
+  }
+  .no-picture {
+    display: grid;
+    place-items: center;
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .stopped-early-sign {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    font-size: 28px;
+    line-height: 1;
+  }
+  h2 {
+    margin: 8px 0 4px;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+  }
+  h2 a {
+    color: var(--text);
+    text-decoration: none;
+  }
+  h2 a:hover {
+    color: var(--link);
+  }
+  .flow-letter {
+    margin-right: 6px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .step-text {
+    margin: 8px 0 0;
+    font-size: 14px;
+  }
+  .step-number {
+    margin-right: 6px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .expectations {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  @media (hover: hover) {
+    .tree-branch.one-flow .tree-card {
+      position: relative;
+    }
+    .tree-branch.one-flow .expectations {
+      position: absolute;
+      top: 100%;
+      right: -8px;
+      left: -8px;
+      z-index: 5;
+      margin: 6px 0 0;
+      padding: 10px 12px 10px 30px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms;
+    }
+    .tree-branch.one-flow .tree-card:hover .expectations,
+    :global([data-video-is-here]) .tree-branch.one-flow .expectations {
+      opacity: 1;
+    }
+  }
+  @media (hover: hover) and (min-width: 761px) {
+    .tree-branch.one-flow .step-text {
+      min-height: 3lh;
+    }
+  }
+  .tree-picture img,
+  .no-picture {
+    transition: outline-color 150ms;
+  }
+  .sign-in-pill {
+    transition: color 150ms;
+  }
+  .tree-picture img,
+  .no-picture {
+    outline: 3px solid transparent;
+    outline-offset: -3px;
+  }
+  :global([data-video-is-here]) .tree-picture img,
+  :global([data-video-is-here]) .no-picture {
+    outline-color: var(--link);
+  }
+  .sign-in-pill[data-video-is-here] {
+    color: var(--link);
+  }
+  .sign-in {
+    margin-bottom: 14px;
+  }
+  .sign-in-pill {
+    display: inline-block;
+    margin-bottom: 4px;
+    padding: 3px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    text-decoration: none;
+  }
+  .sign-in-pill:hover {
+    border-color: var(--link);
+  }
+  .tree-branch.one-flow {
+    display: block;
+  }
+  .tree-branch.one-flow > .tree-card {
+    position: relative;
+    max-width: none;
+  }
+  .tree-branch.one-flow .sign-in {
+    position: absolute;
+    top: -38px;
+    left: 0;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .tree-branch.one-flow .sign-in-pill {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .tree-branch.one-flow .sign-in-pill:hover {
+    color: var(--link);
+  }
+  @media (max-width: 1020px) {
+    .tree-branch {
+      flex-direction: column;
+    }
+    .tree-card {
+      flex: none;
+      width: 100%;
+      max-width: 420px;
+    }
+    .tree-children {
+      margin: 20px 0 0 8px;
+    }
+    .tree-children::before {
+      display: none;
+    }
+  }
+  @media (max-width: 760px) {
+    .tree-branch.one-flow .sign-in {
+      position: static;
+      margin-bottom: 14px;
+      white-space: normal;
+    }
+  }
+</style>

@@ -1,0 +1,20 @@
+{
+  "name": "markdown-e2e-flow-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "copy-media": "node scripts/copy-session-media.ts",
+    "dev": "pnpm copy-media && astro dev",
+    "build": "pnpm copy-media && astro check && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/markdown-remark": "^7.3.10",
+    "astro": "^7.4.14",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11"
+  }
+}

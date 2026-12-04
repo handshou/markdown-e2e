@@ -48,6 +48,29 @@ The runner uploads only a file the step names, only from inside the project dire
 
 An expectation that says an element is disabled, greyed out, inactive or cannot be clicked is saved as a `disabled` check, and one that says enabled, active, clickable or can be clicked as an `enabled` check. The runner refuses a plain "is visible" check for either, because that would pass in both states. "is not enabled" and "is no longer disabled" are read as their opposites.
 
+## Record a flow and show it on a site
+
+Needs `ffmpeg`. The recorder replays a saved script without an LLM and writes a video, one picture for each step and the second at which each step starts:
+
+```sh
+cd examples
+node ../tools/record-saved-flow-video.ts specs/shop/place-an-order.md sessions/2026-12-04-shop-examples/recordings
+```
+
+`site/` is an Astro site that shows the flows, their steps and the recordings of a project. It has an Overview of all flows and a Details page for each flow, where the steps follow the video. It reads a project directory with these parts:
+
+- `specs/<app>/<flow>.md`: the flows.
+- `sessions/<session>/session.md` and `flow-results.json`: one test session and the result of each flow. Findings and notes are markdown files in `findings/` and `notes/`.
+- `sessions/<session>/recordings/<app>-<flow>/`: what the recorder wrote.
+- `flow-site.json`: the site name, and the workflows that group flows on the Overview.
+
+```sh
+cd site
+pnpm install
+pnpm dev                                                  # shows examples/
+FLOW_SITE_CONTENT_DIRECTORY=../../my-project pnpm build   # shows another project
+```
+
 ## Develop
 
 ```sh

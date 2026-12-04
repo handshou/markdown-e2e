@@ -1,0 +1,40 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { readMarkdownTitle } from "../data/markdown-title.ts";
+import StatusBadge from "./StatusBadge.astro";
+
+interface Props {
+  findings: CollectionEntry<"findings">[];
+}
+const { findings } = Astro.props;
+const FINDING_STATUS_LABELS = { open: "Open", intended: "Intended behaviour", fixed: "Fixed" };
+const findingNumber = (findingId: string) => findingId.split("/").at(-1)?.split("-")[0] ?? "";
+---
+
+<ul class="finding-list">
+  {
+    findings.map((finding) => (
+      <li>
+        <span class="muted">{findingNumber(finding.id)}</span>
+        <a href={`/sessions/${finding.id}/`}>{readMarkdownTitle(finding.body, finding.id)}</a>
+        <StatusBadge status={finding.data.status} label={FINDING_STATUS_LABELS[finding.data.status]} />
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .finding-list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .finding-list li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+  }
+</style>
