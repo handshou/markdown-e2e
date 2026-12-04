@@ -53,7 +53,7 @@ const findingsOfThisFlow = (latest?.findings ?? []).map((findingName) => {
 });
 ---
 
-<SiteLayout title={title} hasSideColumn>
+<SiteLayout title={title}>
   <ViewModeToggle slot="header-end" current="details" detailsHref={`/flows/${flow.id}/`} />
   <div transition:name="flow-content" transition:animate={FLOW_CONTENT_SHORT_SLIDE}>
   <div class="flow-columns">

@@ -6,9 +6,8 @@ import { FLOW_SITE_SETTINGS } from "../data/flow-site-settings.ts";
 interface Props {
   title: string;
   breadcrumbs?: { label: string; href: string }[];
-  hasSideColumn?: boolean;
 }
-const { title, breadcrumbs = [], hasSideColumn = false } = Astro.props;
+const { title, breadcrumbs = [] } = Astro.props;
 const headerLogo = await readFlowSiteHeaderLogo();
 const opensThisSite = (href: string) => href.startsWith("/");
 ---
@@ -49,7 +48,7 @@ const opensThisSite = (href: string) => href.startsWith("/");
       </div>
     </header>
     <div class="page-scroll-area" data-page-scroll-area tabindex="-1">
-      <main class:list={{ "has-side-column": hasSideColumn }}>
+      <main>
       {
         breadcrumbs.length > 0 && (
           <p class="breadcrumbs">
@@ -190,12 +189,9 @@ const opensThisSite = (href: string) => href.startsWith("/");
     color: var(--text);
   }
   main {
-    max-width: 1080px;
+    max-width: 1360px;
     margin: 0 auto;
     padding: 24px;
-  }
-  main.has-side-column {
-    max-width: 1360px;
   }
   h1 {
     margin: 0 0 6px;
