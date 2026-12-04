@@ -1,51 +1,102 @@
 ---
 import type { WorkflowFlowResultInApp } from "../data/workflow-chain-cards.ts";
-import StatusBadge from "./StatusBadge.astro";
 
 interface Props {
   results: WorkflowFlowResultInApp[];
 }
 const { results } = Astro.props;
+
+const NOT_RUN_LABEL = "Not run";
+
+const describeResultOfApp = (result: WorkflowFlowResultInApp) =>
+  [
+    result.app,
+    result.statusLabel ?? NOT_RUN_LABEL,
+    result.findings.length > 0 &&
+      `${result.findings.length === 1 ? "Finding" : "Findings"} ${result.findings.map((finding) => finding.number).join(", ")}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+const findingsOfAllApps = [
+  ...new Map(
+    results.flatMap((result) => result.findings).map((finding) => [finding.number, finding]),
+  ).values(),
+].toSorted((a, b) => a.number.localeCompare(b.number));
 ---
 
-{
-  results.map((result) => (
-    <p class="flow-result">
-      <a class="app-name" href={result.href}>
-        {result.app}
+<span class="flow-results">
+  {
+    results.map((result) => (
+      <a
+        class:list={["app-result-dot", result.status ? `badge-${result.status}` : "not-run"]}
+        href={result.href}
+        aria-label={describeResultOfApp(result)}
+        data-app-result-label={describeResultOfApp(result)}
+      />
+    ))
+  }
+  {
+    findingsOfAllApps.map((finding) => (
+      <a class="finding-number" href={finding.href} title="Finding">
+        {finding.number}
       </a>
-      {result.status && result.statusLabel ? (
-        <StatusBadge status={result.status} label={result.statusLabel} />
-      ) : (
-        <span class="muted">Not run</span>
-      )}
-      {result.findings.map((finding) => (
-        <a class="finding-number" href={finding.href} title="Finding">
-          {finding.number}
-        </a>
-      ))}
-    </p>
-  ))
-}
+    ))
+  }
+</span>
 
 <style>
-  .flow-result {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: baseline;
-    margin: 2px 0;
+  .flow-results {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    margin-left: 6px;
+    white-space: nowrap;
+    vertical-align: baseline;
   }
-  .app-name {
-    width: 108px;
+  .app-result-dot {
+    width: 15px;
+    height: 21px;
+    margin: -6px -3px;
+    background: radial-gradient(circle at center, currentColor 4.5px, transparent 5px);
+  }
+  .app-result-dot.not-run {
+    background: radial-gradient(
+      circle at center,
+      transparent 3px,
+      currentColor 3.5px,
+      currentColor 4.5px,
+      transparent 5px
+    );
     color: var(--muted);
-    font-size: 14px;
-    text-decoration: none;
   }
-  .app-name:hover {
-    color: var(--link);
+  .app-result-dot::after {
+    content: attr(data-app-result-label);
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 6;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 3px 10px;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    background: white;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.55;
+    white-space: normal;
+    opacity: 0;
+    transition: opacity 120ms;
+    pointer-events: none;
+  }
+  .app-result-dot:hover::after,
+  .app-result-dot:focus-visible::after {
+    opacity: 1;
   }
   .finding-number {
+    margin-left: 2px;
     font-size: 13px;
+    font-weight: 400;
   }
 </style>

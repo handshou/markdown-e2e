@@ -61,8 +61,8 @@ const flow = card.flowThatEndsHere;
               <span class="flow-letter">{flow.letter}</span>
               {flow.label}
             </a>
+            <WorkflowFlowResults results={flow.results} />
           </h2>
-          <WorkflowFlowResults results={flow.results} />
         </>
       )
     }
@@ -157,6 +157,7 @@ const flow = card.flowThatEndsHere;
     line-height: 1;
   }
   h2 {
+    position: relative;
     margin: 8px 0 4px;
     padding: 0;
     border: 0;
@@ -239,6 +240,7 @@ const flow = card.flowThatEndsHere;
     color: var(--link);
   }
   .sign-in {
+    position: relative;
     margin-bottom: 14px;
   }
   .sign-in-pill {
