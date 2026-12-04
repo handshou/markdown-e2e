@@ -66,7 +66,6 @@ node ../tools/record-saved-flow-video.ts specs/shop/place-an-order.md sessions/2
 
 ```sh
 cd site
-pnpm install
 pnpm dev                                                  # shows examples/
 FLOW_SITE_CONTENT_DIRECTORY=../../my-project pnpm build   # shows another project
 ```
