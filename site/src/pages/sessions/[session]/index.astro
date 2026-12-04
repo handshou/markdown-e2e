@@ -5,6 +5,7 @@ import StatusBadge from "../../../components/StatusBadge.astro";
 import { readMarkdownTitle } from "../../../data/markdown-title.ts";
 import { formatSessionDateRange } from "../../../data/session-dates.ts";
 import { FLOW_RESULT_STATUS_LABELS, readSessionFlowResults } from "../../../data/session-flow-results.ts";
+import ViewModeToggle from "../../../components/ViewModeToggle.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 
 export async function getStaticPaths() {
@@ -27,6 +28,7 @@ const { data } = session;
 ---
 
 <SiteLayout title={data.title} breadcrumbs={[{ label: "Sessions", href: "/sessions/" }]}>
+  <ViewModeToggle slot="header-end" current="sessions" />
   <h1>{data.title}</h1>
   <p class="muted">{formatSessionDateRange(data.startDate, data.endDate)}</p>
 

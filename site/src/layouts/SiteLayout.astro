@@ -22,10 +22,6 @@ const { title, breadcrumbs = [], hasSideColumn = false } = Astro.props;
   <body>
     <header class="site-header">
       <a class="site-name" href="/">{FLOW_SITE_SETTINGS.siteName}</a>
-      <nav>
-        <a href="/">Overview</a>
-        <a href="/sessions/">Sessions</a>
-      </nav>
       <div class="site-header-end">
         <slot name="header-end" />
       </div>
@@ -125,10 +121,6 @@ const { title, breadcrumbs = [], hasSideColumn = false } = Astro.props;
     align-items: center;
     padding: 10px 24px;
     border-bottom: 1px solid var(--line);
-  }
-  .site-header nav {
-    display: flex;
-    gap: 16px;
   }
   .site-header-end {
     margin-left: auto;

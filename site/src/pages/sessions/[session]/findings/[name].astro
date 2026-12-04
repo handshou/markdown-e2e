@@ -1,5 +1,6 @@
 ---
 import { getCollection, getEntry, render } from "astro:content";
+import ViewModeToggle from "../../../../components/ViewModeToggle.astro";
 import SiteLayout from "../../../../layouts/SiteLayout.astro";
 import { readMarkdownTitle } from "../../../../data/markdown-title.ts";
 
@@ -21,5 +22,6 @@ const breadcrumbs = [
 ---
 
 <SiteLayout title={readMarkdownTitle(entry.body, entry.id)} breadcrumbs={breadcrumbs}>
+  <ViewModeToggle slot="header-end" current="sessions" />
   <div class="prose"><Content /></div>
 </SiteLayout>

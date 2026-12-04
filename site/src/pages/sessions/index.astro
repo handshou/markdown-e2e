@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import StatusBadge from "../../components/StatusBadge.astro";
 import { formatSessionDateRange } from "../../data/session-dates.ts";
 import { FLOW_RESULT_STATUSES, FLOW_RESULT_STATUS_LABELS, readSessionFlowResults } from "../../data/session-flow-results.ts";
+import ViewModeToggle from "../../components/ViewModeToggle.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 
 const sessions = (await getCollection("sessions")).toSorted(
@@ -23,6 +24,7 @@ const sessionCards = await Promise.all(
 ---
 
 <SiteLayout title="Sessions">
+  <ViewModeToggle slot="header-end" current="sessions" />
   <h1>Sessions</h1>
   <ul class="card-list">
     {

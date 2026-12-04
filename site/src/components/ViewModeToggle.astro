@@ -2,7 +2,7 @@
 import { MODULE_WORKFLOWS } from "../data/module-workflows.ts";
 
 interface Props {
-  current: "overview" | "details";
+  current: "overview" | "details" | "sessions";
   detailsHref?: string;
 }
 const firstWorkflow = MODULE_WORKFLOWS[0];
@@ -13,6 +13,7 @@ const { current, detailsHref = firstFlowHref } = Astro.props;
 <div class="view-mode-toggle" role="group" aria-label="View">
   <a href="/" aria-current={current === "overview" ? "page" : undefined} data-view-mode="overview">Overview</a>
   <a href={detailsHref} aria-current={current === "details" ? "page" : undefined} data-view-mode="details">Details</a>
+  <a href="/sessions/" aria-current={current === "sessions" ? "page" : undefined} data-view-mode="sessions">Sessions</a>
 </div>
 
 <script>
