@@ -5,3 +5,4 @@ node_modules/
 test-results/
 .DS_Store
 fixture-app/.switches/
+examples/sessions/*/recordings/*/steps/
