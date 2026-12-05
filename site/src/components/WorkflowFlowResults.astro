@@ -87,6 +87,18 @@ const findingsOfAllApps = [
   .app-result-dot:focus-visible::after {
     opacity: 1;
   }
+  @media (max-width: 760px) {
+    .app-result-dot {
+      position: static;
+    }
+    .app-result-dot::before {
+      display: none;
+    }
+    .app-result-dot::after {
+      top: 100%;
+      left: 0;
+    }
+  }
   .finding-number {
     margin-right: 5px;
     font-size: 13px;
