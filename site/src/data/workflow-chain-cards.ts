@@ -32,7 +32,7 @@ export type WorkflowFlowSummary = {
 };
 
 export type WorkflowChainPicture = {
-  transitionName: string;
+  stepKey: string;
   path: string | undefined;
   largePicturePath: string | undefined;
   width: number;
@@ -41,9 +41,7 @@ export type WorkflowChainPicture = {
 };
 
 export type WorkflowChainCard = {
-  signIn:
-    | (WorkflowFlowSummary & { transitionName: string; stepText: string; pillLabel: string })
-    | undefined;
+  signIn: (WorkflowFlowSummary & { stepText: string; pillLabel: string }) | undefined;
   flowThatEndsHere: WorkflowFlowSummary | undefined;
   stepNumber: number | undefined;
   stepText: string | undefined;
@@ -126,7 +124,6 @@ export function buildWorkflowChainCardsOfAllFlows(
       signInNode && signInFlow
         ? {
             ...summarizeFlow(signInFlow),
-            transitionName: signInNode.key,
             stepText: signInNode.step.text,
             pillLabel: summarizeFlow(signInFlow).letter,
           }
@@ -144,7 +141,7 @@ export function buildWorkflowChainCardsOfAllFlows(
         expectations: [],
         furtherStepCount: 0,
         picture: {
-          transitionName: firstNodeOfBranch.key,
+          stepKey: firstNodeOfBranch.key,
           ...findPicture(firstNodeOfBranch, [flowThatEndsHere]),
           stopSignTitle: latest?.recordingStoppedEarly
             ? `The recording stopped early. ${latest.recordingResult}`
@@ -164,7 +161,7 @@ export function buildWorkflowChainCardsOfAllFlows(
       expectations: [],
       furtherStepCount: Math.max(nodes.length - 1, 0),
       picture: shownNode && {
-        transitionName: shownNode.key,
+        stepKey: shownNode.key,
         ...findPicture(shownNode, shownNode.flows),
         stopSignTitle: undefined,
       },
@@ -209,7 +206,6 @@ export function buildWorkflowChainCardsOfOneFlow(
         index === 0 && signInNode && signInFlow
           ? {
               ...summarizeWorkflowFlow(workflow, signInFlow, app, readSteps, latestResults),
-              transitionName: signInNode.key,
               stepText: signInNode.step.text,
               pillLabel: String(signInNode.step.number),
             }
@@ -221,7 +217,7 @@ export function buildWorkflowChainCardsOfOneFlow(
       expectations: step.expectations,
       furtherStepCount: 0,
       picture: {
-        transitionName: node.key,
+        stepKey: node.key,
         ...showStepPictureOrSpaceOfSameShape(stepPictures[step.number], latest),
         stopSignTitle: recordingStoppedHere
           ? `The recording stopped here. ${latest.recordingResult}`

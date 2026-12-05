@@ -3,7 +3,6 @@ import { getCollection } from "astro:content";
 import StatusDot from "../../../components/StatusDot.astro";
 import WorkflowOneFlowGrid from "../../../components/WorkflowOneFlowGrid.astro";
 import ViewModeToggle from "../../../components/ViewModeToggle.astro";
-import { FLOW_CONTENT_SHORT_SLIDE } from "../../../data/flow-content-transition.ts";
 import { readFlowSpecOutline } from "../../../data/flow-spec-outline.ts";
 import { readLatestResultOfEachFlow } from "../../../data/latest-flow-results.ts";
 import { readMarkdownTitle } from "../../../data/markdown-title.ts";
@@ -55,7 +54,6 @@ const findingsOfThisFlow = (latest?.findings ?? []).map((findingName) => {
 
 <SiteLayout title={title}>
   <ViewModeToggle slot="header-end" current="details" detailsHref={`/flows/${flow.id}/`} />
-  <div transition:name="flow-content" transition:animate={FLOW_CONTENT_SHORT_SLIDE}>
   <div class="flow-columns">
   <div class="title-line">
     <h1>
@@ -64,7 +62,7 @@ const findingsOfThisFlow = (latest?.findings ?? []).map((findingName) => {
     </h1>
     {
       appsThatHaveThisFlow.length > 1 && (
-        <div class="app-switch" role="group" aria-label="App" transition:name="app-switch" transition:animate="none">
+        <div class="app-switch" role="group" aria-label="App">
           {appsThatHaveThisFlow.map((app) => (
             <a
               href={`/flows/${app}/${flowName}/`}
@@ -160,7 +158,6 @@ const findingsOfThisFlow = (latest?.findings ?? []).map((findingName) => {
               <a
                 href={`/flows/${position.app}/${stage.flow}/`}
                 aria-current={stageIndex === position.stageIndex ? "page" : undefined}
-                data-slide={stageIndex < position.stageIndex ? "back" : undefined}
               >
                 <span class="stage-number">{formatStageLetter(stageIndex)}</span>
                 {stage.label}
@@ -176,7 +173,7 @@ const findingsOfThisFlow = (latest?.findings ?? []).map((findingName) => {
     position && (
       <nav class="previous-next" aria-label="Previous and next flow">
         {position.previousFlowId ? (
-          <a rel="prev" data-slide="back" href={`/flows/${position.previousFlowId}/`}>
+          <a rel="prev" href={`/flows/${position.previousFlowId}/`}>
             ← {flowTitles.get(position.previousFlowId)}
             <span class="muted">{position.previousFlowId.split("/")[0]}</span>
           </a>
@@ -195,7 +192,6 @@ const findingsOfThisFlow = (latest?.findings ?? []).map((findingName) => {
       </nav>
     )
   }
-  </div>
   </div>
   </div>
 </SiteLayout>

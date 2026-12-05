@@ -68,14 +68,11 @@ const opensThisSite = (href: string) => href.startsWith("/");
 </html>
 
 <script>
+  import { flyStepPictureBetweenOverviewAndFlow } from "../client/fly-step-picture-between-overview-and-flow.ts";
   import { restorePageScrollAreaPosition } from "../client/restore-page-scroll-area-position.ts";
 
   restorePageScrollAreaPosition();
-  document.addEventListener("astro:before-preparation", (event) => {
-    if (event.sourceElement instanceof HTMLElement && event.sourceElement.dataset.slide === "back") {
-      event.direction = "back";
-    }
-  });
+  flyStepPictureBetweenOverviewAndFlow();
   document.addEventListener("astro:before-swap", (event) => {
     if (event.sourceElement instanceof HTMLElement && event.sourceElement.hasAttribute("data-open-without-transition")) {
       event.viewTransition.ready.catch(() => undefined);
@@ -92,28 +89,28 @@ const opensThisSite = (href: string) => href.startsWith("/");
 </script>
 
 <style is:global>
-  @keyframes flow-content-leave-to-left {
-    to {
-      opacity: 0;
-      transform: translateX(-24px);
-    }
+  ::view-transition-old(root) {
+    display: none;
   }
-  @keyframes flow-content-leave-to-right {
-    to {
-      opacity: 0;
-      transform: translateX(24px);
-    }
+  ::view-transition-new(root) {
+    animation: none;
   }
-  @keyframes flow-content-enter-from-right {
-    from {
-      opacity: 0;
-      transform: translateX(24px);
-    }
+  ::view-transition-group(page-content),
+  ::view-transition-old(page-content),
+  ::view-transition-new(page-content) {
+    animation-duration: 120ms;
   }
-  @keyframes flow-content-enter-from-left {
-    from {
-      opacity: 0;
-      transform: translateX(-24px);
+  ::view-transition-group(flying-step-picture),
+  ::view-transition-old(flying-step-picture),
+  ::view-transition-new(flying-step-picture) {
+    animation-duration: 280ms;
+    animation-timing-function: ease-in-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none;
     }
   }
   :root {
@@ -157,6 +154,7 @@ const opensThisSite = (href: string) => href.startsWith("/");
     min-height: 0;
     overflow-y: auto;
     outline: none;
+    view-transition-name: page-content;
   }
   .site-header-end {
     margin-left: auto;

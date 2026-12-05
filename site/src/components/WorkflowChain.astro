@@ -18,7 +18,6 @@ const flow = card.flowThatEndsHere;
           <a
             class="sign-in-pill"
             href={card.signIn.href}
-            transition:name={card.signIn.transitionName}
             data-sign-in-before-first-step
           >
             <span class="flow-letter">{card.signIn.pillLabel}</span>
@@ -30,7 +29,7 @@ const flow = card.flowThatEndsHere;
     }
     {
       card.picture && (
-        <a class="tree-picture" href={flow?.href} transition:name={card.picture.transitionName}>
+        <a class="tree-picture" href={flow?.href} data-step-key={card.picture.stepKey}>
           {card.picture.path ? (
             <img
               src={card.picture.path}
