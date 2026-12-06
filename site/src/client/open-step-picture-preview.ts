@@ -3,16 +3,20 @@ const STEP_PICTURE_THAT_OPENS_PREVIEW = "[data-steps-that-follow-video] .tree-pi
 function openStepPicturePreview(picture: HTMLImageElement) {
   const preview = document.querySelector<HTMLDialogElement>("[data-step-picture-preview]");
   const previewPicture = preview?.querySelector("img");
-  const previewCaption = preview?.querySelector("figcaption");
-  if (!preview || !previewPicture || !previewCaption) return;
+  const previewStepNumber = preview?.querySelector("[data-preview-step-number]");
+  const previewStepText = preview?.querySelector("[data-preview-step-text]");
+  if (!preview || !previewPicture || !previewStepNumber || !previewStepText) return;
   previewPicture.src = picture.dataset.largePicturePath ?? (picture.currentSrc || picture.src);
   previewPicture.width = picture.naturalWidth;
   previewPicture.height = picture.naturalHeight;
   previewPicture.alt = picture.alt;
-  previewCaption.textContent = (
-    picture.closest(".tree-card")?.querySelector(".step-text")?.textContent ?? ""
-  )
+  const stepText = picture.closest(".tree-card")?.querySelector(".step-text");
+  const stepNumber = stepText?.querySelector(".step-number")?.textContent?.trim() ?? "";
+  previewStepNumber.textContent = stepNumber === "" ? "" : `Step ${stepNumber}`;
+  previewStepText.textContent = (stepText?.textContent ?? "")
     .replace(/\s+/g, " ")
+    .trim()
+    .slice(stepNumber.length)
     .trim();
   preview.showModal();
 }

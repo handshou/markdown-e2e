@@ -37,7 +37,10 @@ const pictureHeightPerWidth = (card: WorkflowChainCard) => (card.picture ? card.
 <dialog class="step-picture-preview" data-step-picture-preview aria-label="Step picture">
   <figure>
     <img src="" alt="" />
-    <figcaption></figcaption>
+    <figcaption>
+      <span class="preview-step-number" data-preview-step-number></span>
+      <span data-preview-step-text></span>
+    </figcaption>
   </figure>
 </dialog>
 
@@ -125,26 +128,49 @@ const pictureHeightPerWidth = (card: WorkflowChainCard) => (card.picture ? card.
     max-height: 94vh;
     padding: 0;
     border: 0;
-    border-radius: 8px;
-    background: white;
+    background: none;
+    overflow: visible;
     cursor: zoom-out;
   }
   .step-picture-preview::backdrop {
-    background: rgb(17 24 39 / 70%);
+    background: rgb(17 24 39 / 82%);
   }
   .step-picture-preview figure {
     margin: 0;
   }
   .step-picture-preview img {
     display: block;
-    width: 100%;
+    width: auto;
+    max-width: 100%;
     height: auto;
+    max-height: calc(94vh - 90px);
+    margin: 0 auto;
     border: 0;
-    border-radius: 0;
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 35%);
   }
   .step-picture-preview figcaption {
-    padding: 10px 16px 12px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: baseline;
+    margin-top: 14px;
+    padding: 0 8px;
+    color: white;
     font-size: 15px;
+    line-height: 1.45;
+  }
+  .preview-step-number {
+    flex: none;
+    color: rgb(255 255 255 / 65%);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .preview-step-number:empty {
+    display: none;
   }
   .video-position-marker {
     position: absolute;
