@@ -5,6 +5,7 @@ import StatusBadge from "../../../components/StatusBadge.astro";
 import { readMarkdownTitle } from "../../../data/markdown-title.ts";
 import { formatSessionDateRange } from "../../../data/session-dates.ts";
 import { FLOW_RESULT_STATUS_LABELS, readSessionFlowResults } from "../../../data/session-flow-results.ts";
+import { formatSessionTokenUsage, readSessionRunTokenUsage } from "../../../data/session-token-usage.ts";
 import ViewModeToggle from "../../../components/ViewModeToggle.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 
@@ -22,6 +23,7 @@ const flowTitles = new Map(
   (await getCollection("flows")).map((flow) => [flow.id, readMarkdownTitle(flow.body, flow.id)]),
 );
 const results = await readSessionFlowResults(session.id);
+const runTokenUsage = readSessionRunTokenUsage(session.id);
 const apps = [...new Set(results.map((result) => result.app))];
 const findingNumber = (findingName: string) => findingName.split("-")[0] ?? findingName;
 const { data } = session;
@@ -30,7 +32,10 @@ const { data } = session;
 <SiteLayout title={data.title} breadcrumbs={[{ label: "Sessions", href: "/sessions/" }]}>
   <ViewModeToggle slot="header-end" current="sessions" />
   <h1>{data.title}</h1>
-  <p class="muted">{formatSessionDateRange(data.startDate, data.endDate)}</p>
+  <p class="muted">
+    {formatSessionDateRange(data.startDate, data.endDate)}
+    {runTokenUsage.length > 0 && <span> · {formatSessionTokenUsage(runTokenUsage)}</span>}
+  </p>
 
   <div class="prose"><Content /></div>
 
