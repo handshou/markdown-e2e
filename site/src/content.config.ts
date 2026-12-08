@@ -22,6 +22,7 @@ const sessions = defineCollection({
     environment: z.string(),
     appBranch: z.string().optional(),
     appPullRequest: z.string().optional(),
+    appTickets: z.array(z.string()).default([]),
     appCommit: z.string().optional(),
     flowsCommit: z.string().optional(),
     runnerCommit: z.string().optional(),

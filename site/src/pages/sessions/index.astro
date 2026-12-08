@@ -1,6 +1,8 @@
 ---
 import { getCollection } from "astro:content";
+import SessionAppLinks from "../../components/SessionAppLinks.astro";
 import StatusBadge from "../../components/StatusBadge.astro";
+import { listSessionAppLinks } from "../../data/session-app-links.ts";
 import { formatSessionDateRange } from "../../data/session-dates.ts";
 import { FLOW_RESULT_STATUSES, FLOW_RESULT_STATUS_LABELS, readSessionFlowResults } from "../../data/session-flow-results.ts";
 import ViewModeToggle from "../../components/ViewModeToggle.astro";
@@ -33,7 +35,10 @@ const sessionCards = await Promise.all(
           <h3>
             <a href={`/sessions/${session.id}/`}>{session.data.title}</a>
           </h3>
-          <p class="muted">{formatSessionDateRange(session.data.startDate, session.data.endDate)}</p>
+          <p class="muted">
+            {formatSessionDateRange(session.data.startDate, session.data.endDate)}
+            <SessionAppLinks links={listSessionAppLinks(session.data)} />
+          </p>
           <p>
             {statusCounts.map(({ status, count }) => (
               <>

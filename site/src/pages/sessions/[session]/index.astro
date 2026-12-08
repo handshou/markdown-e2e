@@ -1,8 +1,10 @@
 ---
 import { getCollection, render } from "astro:content";
 import FindingList from "../../../components/FindingList.astro";
+import SessionAppLinks from "../../../components/SessionAppLinks.astro";
 import StatusBadge from "../../../components/StatusBadge.astro";
 import { readMarkdownTitle } from "../../../data/markdown-title.ts";
+import { listSessionAppLinks } from "../../../data/session-app-links.ts";
 import { formatSessionDateRange } from "../../../data/session-dates.ts";
 import { FLOW_RESULT_STATUS_LABELS, readSessionFlowResults } from "../../../data/session-flow-results.ts";
 import { formatSessionTokenUsage, readSessionRunTokenUsage } from "../../../data/session-token-usage.ts";
@@ -34,6 +36,7 @@ const { data } = session;
   <h1>{data.title}</h1>
   <p class="muted">
     {formatSessionDateRange(data.startDate, data.endDate)}
+    <SessionAppLinks links={listSessionAppLinks(data)} />
     {runTokenUsage.length > 0 && <span> · {formatSessionTokenUsage(runTokenUsage)}</span>}
   </p>
 
