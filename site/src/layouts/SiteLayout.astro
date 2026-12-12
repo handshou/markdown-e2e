@@ -1,5 +1,6 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import LinkedMediaPreview from "../components/LinkedMediaPreview.astro";
 import { readFlowSiteHeaderLogo } from "../data/flow-site-header-logo.ts";
 import { FLOW_SITE_SETTINGS } from "../data/flow-site-settings.ts";
 
@@ -64,6 +65,7 @@ const opensThisSite = (href: string) => href.startsWith("/");
       <slot />
       </main>
     </div>
+    <LinkedMediaPreview />
   </body>
 </html>
 
@@ -81,7 +83,7 @@ const opensThisSite = (href: string) => href.startsWith("/");
   });
   document.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, video")) return;
+    if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, video, dialog")) return;
     const relation = event.key === "ArrowRight" ? "next" : event.key === "ArrowLeft" ? "prev" : undefined;
     if (!relation) return;
     document.querySelector<HTMLAnchorElement>(`a[rel="${relation}"]`)?.click();

@@ -1,0 +1,120 @@
+<dialog id="linked-media-preview" aria-labelledby="linked-media-title">
+  <div class="toolbar">
+    <strong id="linked-media-title"></strong>
+    <a target="_blank" rel="noopener noreferrer">Open original</a>
+    <button type="button" autofocus>Close</button>
+  </div>
+  <div class="content"></div>
+</dialog>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const dialog = document.querySelector<HTMLDialogElement>("#linked-media-preview");
+    const title = dialog?.querySelector("strong");
+    const original = dialog?.querySelector("a");
+    const content = dialog?.querySelector(".content");
+    if (!dialog || !title || !original || !content) return;
+
+    dialog.querySelector("button")?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      if (dialog.open) return;
+      const video = content.querySelector("video");
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      }
+      content.replaceChildren();
+    });
+
+    document.querySelector("main")?.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest("a[href]");
+      if (!(link instanceof HTMLAnchorElement) || link.origin !== location.origin) return;
+      if (link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+
+      const isVideo = /\.(mp4|webm|mov|m4v|ogv)$/i.test(link.pathname);
+      if (!isVideo && !/\.(avif|gif|jpe?g|png|svg|webp)$/i.test(link.pathname)) return;
+      event.preventDefault();
+      const label = link.getAttribute("aria-label") || link.textContent?.trim() ||
+        link.querySelector("img")?.alt || (isVideo ? "Video" : "Image");
+      title.textContent = label;
+      original.href = link.href;
+      const media = document.createElement(isVideo ? "video" : "img");
+      if (media instanceof HTMLVideoElement) {
+        media.controls = true;
+        media.playsInline = true;
+        media.autoplay = true;
+        media.setAttribute("aria-label", label);
+      } else {
+        media.alt = label;
+      }
+      media.addEventListener("error", () => {
+        const message = document.createElement("p");
+        message.setAttribute("role", "alert");
+        message.textContent = "Preview unavailable. Try opening the original.";
+        media.replaceWith(message);
+      });
+      media.src = link.href;
+      content.replaceChildren(media);
+      link.focus({ preventScroll: true });
+      dialog.showModal();
+    });
+  });
+</script>
+
+<style>
+  dialog {
+    width: min(92vw, 1440px);
+    max-height: 92dvh;
+    border: none;
+    border-radius: 12px;
+    padding: 0;
+    color: var(--text);
+  }
+  dialog::backdrop {
+    background: rgb(10 18 32 / 78%);
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  strong {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  button {
+    padding: 8px 14px;
+    font: inherit;
+    cursor: pointer;
+    color: inherit;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .content {
+    display: grid;
+    place-items: center;
+    min-height: 100px;
+    background: var(--surface);
+    text-align: center;
+  }
+  .content :global(img),
+  .content :global(video) {
+    width: 100%;
+    max-height: calc(92dvh - 64px);
+    object-fit: contain;
+    border: none;
+    border-radius: 0;
+  }
+</style>
