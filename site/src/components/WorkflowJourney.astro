@@ -1,0 +1,65 @@
+---
+import type { ModuleWorkflow } from "../data/flow-site-settings.ts";
+
+interface Props {
+  journey: NonNullable<ModuleWorkflow["journey"]>;
+}
+
+const { journey } = Astro.props;
+---
+
+<section class="workflow-journey">
+  <h2>How the flows connect</h2>
+  <ol class="journey-steps" role="list">
+    {
+      journey.steps.map((step, index) => (
+        <li>
+          {index > 0 && <span aria-hidden="true">→</span>}
+          <a href={step.href}>{step.label}</a>
+        </li>
+      ))
+    }
+  </ol>
+  {
+    journey.branches.length > 0 && (
+      <ul class="journey-branches">
+        {journey.branches.map((branch) => (
+          <li>
+            <a href={branch.href}>{branch.label}</a> — {branch.description}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  {journey.note && <p class="muted">{journey.note}</p>}
+</section>
+
+<style>
+  .workflow-journey {
+    margin-block-start: 16px;
+    padding-inline-start: 16px;
+    border-inline-start: 2px solid var(--line);
+  }
+  h2 {
+    font-size: 1rem;
+    margin: 0 0 8px;
+  }
+  .journey-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .journey-steps span {
+    margin-inline-end: 4px;
+  }
+  .journey-branches {
+    padding-inline-start: 20px;
+    margin: 8px 0;
+  }
+  p {
+    margin: 8px 0 0;
+  }
+</style>

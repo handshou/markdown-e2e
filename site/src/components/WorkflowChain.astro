@@ -81,11 +81,22 @@ const flow = card.flowThatEndsHere;
     }
     {
       card.expectations.length > 0 && (
-        <ul class="expectations">
-          {card.expectations.map((expectation) => (
-            <li>{expectation}</li>
-          ))}
-        </ul>
+        scale === "one-flow" ? (
+          <details class="step-checks">
+            <summary>Checks ({card.expectations.length})</summary>
+            <ul class="expectations">
+              {card.expectations.map((expectation) => (
+                <li>{expectation}</li>
+              ))}
+            </ul>
+          </details>
+        ) : (
+          <ul class="expectations">
+            {card.expectations.map((expectation) => (
+              <li>{expectation}</li>
+            ))}
+          </ul>
+        )
       )
     }
   </div>
@@ -188,30 +199,13 @@ const flow = card.flowThatEndsHere;
     color: var(--muted);
     font-size: 13px;
   }
-  @media (hover: hover) {
-    .tree-branch.one-flow .tree-card {
-      position: relative;
-    }
-    .tree-branch.one-flow .expectations {
-      position: absolute;
-      top: 100%;
-      right: -8px;
-      left: -8px;
-      z-index: 5;
-      margin: 6px 0 0;
-      padding: 10px 12px 10px 30px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: #fff;
-      box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 150ms;
-    }
-    .tree-branch.one-flow .tree-card:hover .expectations,
-    :global([data-video-is-here]) .tree-branch.one-flow .expectations {
-      opacity: 1;
-    }
+  .step-checks {
+    margin-top: 6px;
+    font-size: 13px;
+  }
+  .step-checks summary {
+    color: var(--muted);
+    cursor: pointer;
   }
   @media (hover: hover) and (min-width: 761px) {
     .tree-branch.one-flow .step-text {

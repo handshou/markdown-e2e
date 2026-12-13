@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import FindingList from "../components/FindingList.astro";
 import ViewModeToggle from "../components/ViewModeToggle.astro";
 import WorkflowChain from "../components/WorkflowChain.astro";
+import WorkflowJourney from "../components/WorkflowJourney.astro";
 import { readFlowSpecOutline } from "../data/flow-spec-outline.ts";
 import { readLatestResultOfEachFlow } from "../data/latest-flow-results.ts";
 import { readMarkdownTitle } from "../data/markdown-title.ts";
@@ -26,9 +27,19 @@ const openFindings = (await getCollection("findings", (finding) => finding.data.
 <SiteLayout title="Overview">
   <ViewModeToggle slot="header-end" current="overview" />
   {
+    MODULE_WORKFLOWS.length > 1 && (
+      <nav class="workflow-jump-links" aria-label="Jump to workflow">
+        {MODULE_WORKFLOWS.map((workflow) => (
+          <a href={`#${workflow.id}`}>{workflow.title}</a>
+        ))}
+      </nav>
+    )
+  }
+  {
     MODULE_WORKFLOWS.map((workflow) => (
-      <section class="workflow">
+      <section class="workflow" id={workflow.id}>
         <h1>{workflow.title}</h1>
+        {workflow.journey && <WorkflowJourney journey={workflow.journey} />}
         <div class="workflow-tree">
           {buildWorkflowChainCardsOfAllFlows(workflow, readStepsOfFlow, latestResults).map((card) => (
             <WorkflowChain card={card} scale="all-flows" />
@@ -65,6 +76,12 @@ const openFindings = (await getCollection("findings", (finding) => finding.data.
 </SiteLayout>
 
 <style>
+  .workflow-jump-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin-bottom: 20px;
+  }
   .workflow + .workflow {
     margin-top: 40px;
   }

@@ -3,12 +3,21 @@ import { join } from "node:path";
 import { z } from "astro/zod";
 import { FLOW_SITE_CONTENT_DIRECTORY } from "./flow-site-content-directory.ts";
 
+const workflowJourneyLinkSchema = z.object({ label: z.string(), href: z.string() });
+
 const moduleWorkflowSchema = z.object({
   id: z.string(),
   title: z.string(),
   apps: z.array(z.string()).min(1),
   stages: z.array(z.object({ label: z.string(), flow: z.string() })).min(1),
   signInFlowThatFirstStepOfOtherFlowsRepeats: z.string().optional(),
+  journey: z
+    .object({
+      steps: z.array(workflowJourneyLinkSchema).min(1),
+      branches: z.array(workflowJourneyLinkSchema.extend({ description: z.string() })),
+      note: z.string().optional(),
+    })
+    .optional(),
 });
 
 const flowSiteSettingsSchema = z.object({

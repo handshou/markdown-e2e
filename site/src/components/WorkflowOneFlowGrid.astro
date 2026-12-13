@@ -53,6 +53,8 @@ const pictureHeightPerWidth = (card: WorkflowChainCard) => (card.picture ? card.
 </script>
 
 <script>
+  import { refreshVideoPositionOnSteps } from "../client/show-video-position-on-steps.ts";
+
   const SHARE_OF_NEXT_PICTURE_SHOWN = 0.5;
   const SCROLLED_TO_END_TOLERANCE = 4;
   const STEPS_ARE_IN_ONE_COLUMN = window.matchMedia("(max-width: 760px)");
@@ -80,6 +82,16 @@ const pictureHeightPerWidth = (card: WorkflowChainCard) => (card.picture ? card.
 
   document.addEventListener("astro:page-load", fitStepsViewportToFirstSteps);
   window.addEventListener("resize", fitStepsViewportToFirstSteps);
+  document.addEventListener(
+    "toggle",
+    (event) => {
+      if (event.target instanceof HTMLDetailsElement && event.target.matches(".step-checks")) {
+        fitStepsViewportToFirstSteps();
+        refreshVideoPositionOnSteps();
+      }
+    },
+    true,
+  );
   document.addEventListener(
     "scroll",
     (event) => {
