@@ -115,6 +115,11 @@ function showVideoPositionOnSteps(video: HTMLVideoElement) {
 
 const VIDEO_THAT_STEPS_FOLLOW = "[data-video-that-steps-follow]";
 
+export function refreshVideoPositionOnSteps() {
+  const video = document.querySelector<HTMLVideoElement>(VIDEO_THAT_STEPS_FOLLOW);
+  if (video) showVideoPositionOnSteps(video);
+}
+
 export function followVideoPositionOnSteps() {
   for (const eventName of ["timeupdate", "seeked", "loadedmetadata"]) {
     document.addEventListener(
@@ -130,8 +135,5 @@ export function followVideoPositionOnSteps() {
       true,
     );
   }
-  window.addEventListener("resize", () => {
-    const video = document.querySelector<HTMLVideoElement>(VIDEO_THAT_STEPS_FOLLOW);
-    if (video) showVideoPositionOnSteps(video);
-  });
+  window.addEventListener("resize", refreshVideoPositionOnSteps);
 }

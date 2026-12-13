@@ -1,0 +1,296 @@
+---
+import type { SessionRecording } from "../data/session-recordings.ts";
+
+interface Props {
+  recordings: SessionRecording[];
+}
+
+const { recordings } = Astro.props;
+const first = recordings[0];
+const step = first.chapters[0];
+---
+
+<section id="recording-review" aria-label="Recording review" data-recordings={JSON.stringify(recordings)}>
+  <div class="selectors">
+    <label>
+      Recording
+      <select name="recording">
+        {recordings.map((recording) => <option>{recording.title}</option>)}
+      </select>
+    </label>
+    <label>
+      Jump to step
+      <select name="chapter">
+        {first.chapters.map((chapter, i) => <option>{i + 1}. {chapter.title}</option>)}
+      </select>
+    </label>
+  </div>
+
+  <div class="frame">
+    <img src={step.still} alt={step.title} loading="lazy" decoding="async" width="1536" height="1120" />
+    <video hidden playsinline preload="none" aria-label={first.title} aria-describedby="review-caption"></video>
+  </div>
+
+  <div class="transport">
+    <button type="button" data-play>Play</button>
+    <input type="range" min="0" max={first.duration} value="0" step="0.01" aria-label="Seek in recording" />
+    <span data-time></span>
+  </div>
+  <p hidden role="alert">Playback unavailable. Try the video file or inspect the step still.</p>
+
+  <div id="review-caption" role="status" aria-atomic="true">
+    <strong>Step 1 of {first.chapters.length} · {step.title}</strong>
+    <p><b>Expected</b> <span>{step.expectation}</span></p>
+  </div>
+  <div class="actions">
+    <button type="button" data-still disabled>Step still</button>
+    <a href={step.still} data-astro-reload aria-haspopup="dialog">Enlarge still</a>
+    <a href={first.video} target="_blank" rel="noopener noreferrer">Video file ↗</a>
+  </div>
+</section>
+
+<script>
+  import type { SessionRecording } from "../data/session-recordings.ts";
+
+  function clock(seconds: number) {
+    return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    const review = document.querySelector<HTMLElement>("#recording-review");
+    if (!review?.dataset.recordings) return;
+    const recordings: SessionRecording[] = JSON.parse(review.dataset.recordings);
+    const picker = review.querySelector<HTMLSelectElement>('[name="recording"]');
+    const steps = review.querySelector<HTMLSelectElement>('[name="chapter"]');
+    const video = review.querySelector("video");
+    const still = review.querySelector("img");
+    const play = review.querySelector<HTMLButtonElement>("[data-play]");
+    const showStill = review.querySelector<HTMLButtonElement>("[data-still]");
+    const seek = review.querySelector("input");
+    const time = review.querySelector("[data-time]");
+    const title = review.querySelector("strong");
+    const expected = review.querySelector("#review-caption span");
+    const original = review.querySelector<HTMLAnchorElement>("a[aria-haspopup]");
+    const file = review.querySelector<HTMLAnchorElement>("a[target]");
+    const error = review.querySelector<HTMLElement>('[role="alert"]');
+    if (!picker || !steps || !video || !still || !play || !showStill || !seek || !time ||
+        !title || !expected || !original || !file || !error) return;
+
+    let recording = recordings[0];
+    let current = -1;
+
+    const updatePosition = (seconds: number) => {
+      seek.valueAsNumber = seconds;
+      time.textContent = `${clock(seconds)} / ${clock(recording.duration)}`;
+      seek.setAttribute("aria-valuetext", time.textContent);
+      const index = recording.chapters.findLastIndex((chapter) => chapter.startSeconds <= seconds);
+      if (current === index || index < 0) return;
+      current = index;
+      const chapter = recording.chapters[index];
+      steps.selectedIndex = index;
+      title.textContent = `Step ${index + 1} of ${recording.chapters.length} · ${chapter.title}`;
+      expected.textContent = chapter.expectation;
+      original.href = chapter.still;
+      original.setAttribute("aria-label", `Enlarge still: ${chapter.title}`);
+    };
+
+    const displayStill = (index: number) => {
+      video.pause();
+      video.hidden = true;
+      play.textContent = "Play";
+      showStill.disabled = true;
+      const chapter = recording.chapters[index];
+      updatePosition(chapter.startSeconds);
+      still.src = chapter.still;
+      still.alt = chapter.title;
+      still.hidden = false;
+    };
+
+    const loadVideo = (seconds: number) => {
+      error.hidden = true;
+      still.hidden = true;
+      video.hidden = false;
+      showStill.disabled = false;
+      if (!video.hasAttribute("src") || video.error) {
+        video.preload = "auto";
+        video.src = recording.video;
+      }
+      video.currentTime = seconds;
+      updatePosition(seconds);
+    };
+
+    const selectRecording = () => {
+      video.pause();
+      video.preload = "none";
+      if (video.hasAttribute("src")) {
+        video.removeAttribute("src");
+        video.load();
+      }
+      recording = recordings[picker.selectedIndex];
+      current = -1;
+      error.hidden = true;
+      video.setAttribute("aria-label", recording.title);
+      file.href = recording.video;
+      seek.max = String(recording.duration);
+      steps.replaceChildren(...recording.chapters.map((chapter, i) =>
+        new Option(`${i + 1}. ${chapter.title}`),
+      ));
+      displayStill(0);
+    };
+
+    picker.addEventListener("change", selectRecording);
+    steps.addEventListener("change", () => displayStill(steps.selectedIndex));
+    showStill.addEventListener("click", () => displayStill(current));
+    original.addEventListener("click", () => video.pause());
+    seek.addEventListener("input", () => loadVideo(seek.valueAsNumber));
+    seek.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const seconds = seek.valueAsNumber + (event.key === "ArrowLeft" ? -5 : 5);
+      loadVideo(Math.max(0, Math.min(recording.duration, seconds)));
+    });
+    play.addEventListener("click", () => {
+      if (!video.paused) {
+        video.pause();
+        return;
+      }
+      if (video.hidden || video.error) loadVideo(seek.valueAsNumber);
+      else if (video.ended) loadVideo(0);
+      void video.play().catch((reason: unknown) => {
+        if (reason instanceof DOMException && reason.name === "AbortError") return;
+        error.hidden = false;
+      });
+    });
+    video.addEventListener("play", () => { play.textContent = "Pause"; });
+    video.addEventListener("pause", () => { play.textContent = "Play"; });
+    video.addEventListener("timeupdate", () => {
+      if (!video.hidden && video.readyState > 0) updatePosition(video.currentTime);
+    });
+    video.addEventListener("error", () => {
+      if (!video.hidden) error.hidden = false;
+    });
+    document.addEventListener("astro:before-swap", () => video.pause(), { once: true });
+    selectRecording();
+  });
+</script>
+
+<style>
+  section {
+    max-width: min(100%, max(48rem, 80svh));
+    margin: 1.25rem auto;
+    border: 1px solid var(--line);
+    border-radius: 0.875rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    background: var(--surface);
+  }
+  .selectors, .transport {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+  }
+  label, b {
+    font-size: 0.75rem;
+    font-weight: 650;
+    color: #475569;
+  }
+  select, button {
+    font: inherit;
+    color: var(--text);
+    background: white;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.625rem;
+    min-height: 2.5rem;
+    cursor: pointer;
+  }
+  select {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    text-overflow: ellipsis;
+  }
+  .frame {
+    aspect-ratio: 1536 / 1120;
+    width: min(100%, 76.8svh);
+    margin-inline: auto;
+    min-height: 0;
+    background: #111827;
+  }
+  img, video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border: 0;
+    border-radius: 0;
+    vertical-align: top;
+  }
+  .transport {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8125rem;
+  }
+  [data-play] {
+    min-width: 4.5rem;
+    font-weight: 650;
+    background: var(--link);
+    color: white;
+    border-color: var(--link);
+  }
+  input {
+    width: 100%;
+    height: 2rem;
+    margin: 0;
+    accent-color: var(--link);
+    cursor: pointer;
+  }
+  #review-caption {
+    padding: 0 1rem;
+    min-height: 4.5rem;
+    overflow-wrap: anywhere;
+  }
+  strong {
+    font-size: 1rem;
+  }
+  p {
+    margin: 0.25rem 0 0;
+  }
+  b {
+    margin-inline-end: 0.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  [role="alert"] {
+    color: var(--bad);
+    margin: 0 1rem 0.75rem;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    padding: 0.5rem 1rem 0.75rem;
+  }
+  a {
+    padding-block: 0.625rem;
+  }
+  :is(button, a, select, input):focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+  button:disabled {
+    cursor: default;
+    color: #475569;
+    background: var(--surface-alternate);
+  }
+  @media (max-width: 38rem) {
+    .selectors { grid-template-columns: minmax(0, 1fr); }
+    .selectors, .transport, .actions { gap: 0.5rem; padding: 0.625rem; }
+    select { font-size: 1rem; }
+    #review-caption { padding: 0 0.625rem; min-height: 7rem; }
+    .actions { justify-content: space-between; font-size: 0.8125rem; }
+  }
+</style>

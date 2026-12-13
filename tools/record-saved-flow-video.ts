@@ -1,7 +1,8 @@
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
+
+import { composeSavedFlowFrames, type SavedFlowCaption } from "./saved-flow-caption-track.ts";
 
 const RUNNER_ROOT = resolve(import.meta.dirname, "..");
 
@@ -27,23 +28,6 @@ const { waitForSingleVisibleElement } = await import(join(runnerSource, "element
 
 const VIEWPORT = { width: 1440, height: 900 };
 const READING_PAUSE_MS = 1300;
-const STEP_PICTURE_WIDTH = 640;
-const LARGE_STEP_PICTURE_WIDTH = 1280;
-const COMPRESSED_VIDEO_ENCODING = [
-  "-c:v",
-  "libx264",
-  "-crf",
-  "32",
-  "-preset",
-  "veryslow",
-  "-r",
-  "10",
-  "-pix_fmt",
-  "yuv420p",
-  "-movflags",
-  "+faststart",
-  "-an",
-];
 
 const specPath = resolve(process.argv[2] ?? "");
 if (!process.argv[3])
@@ -88,17 +72,10 @@ await context.addInitScript(function installRecordingOverlay() {
     const root = host.attachShadow({ mode: "closed" });
     root.innerHTML =
       '<div id="boxes"></div>' +
-      '<div id="cursor" style="position:fixed;left:0;top:0;width:28px;height:28px;transform:translate(-100px,-100px)"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.6L9 19z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
-      '<div id="caption" style="position:fixed;left:0;right:0;bottom:0;background:#111827;color:#fff;font:600 17px system-ui;padding:12px 20px;border-top:4px solid #f59e0b;display:none;white-space:pre-line"></div>';
+      '<div id="cursor" style="position:fixed;left:0;top:0;width:28px;height:28px;transform:translate(-100px,-100px)"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.6L9 19z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>';
     document.documentElement.appendChild(host);
     const cursor = root.getElementById("cursor") as HTMLElement;
-    const caption = root.getElementById("caption") as HTMLElement;
     const boxes = root.getElementById("boxes") as HTMLElement;
-    const saved = sessionStorage.getItem("recording-caption");
-    if (saved) {
-      caption.textContent = saved;
-      caption.style.display = "block";
-    }
     document.addEventListener(
       "mousemove",
       (event) => {
@@ -122,14 +99,6 @@ await context.addInitScript(function installRecordingOverlay() {
       true,
     );
     (window as unknown as Record<string, unknown>).recordingOverlay = {
-      caption(text: string) {
-        sessionStorage.setItem("recording-caption", text);
-        caption.textContent = text;
-        caption.style.display = "block";
-      },
-      captionVisible(visible: boolean) {
-        caption.style.display = visible ? "block" : "none";
-      },
       box(x: number, y: number, width: number, height: number, colour: string) {
         const box = document.createElement("div");
         box.style.cssText = `position:fixed;left:${x - 4}px;top:${y - 4}px;width:${width + 8}px;height:${height + 8}px;border:4px solid ${colour};border-radius:6px;box-sizing:border-box`;
@@ -143,22 +112,24 @@ await context.addInitScript(function installRecordingOverlay() {
 });
 
 const page = await context.newPage();
-const videoStartedAtMs = Date.now();
+const video = page.video();
+if (!video) throw new Error("Saved flow recorder has no page video");
+const videoStartedAtMs = performance.now();
+const elapsedMs = () => Math.round(performance.now() - videoStartedAtMs);
+const captions: SavedFlowCaption[] = [{ startMs: 0, text: "" }];
 const stepStartSeconds: Record<number, number> = {};
 type Overlay = {
-  caption(t: string): void;
-  captionVisible(v: boolean): void;
   box(x: number, y: number, w: number, h: number, c: string): void;
   clearBoxes(): void;
 };
 const overlay = async (method: keyof Overlay, ...parameters: unknown[]) => {
   await page
     .evaluate(
-      ([name, values]) => {
+      ([name, values]: readonly [keyof Overlay, unknown[]]) => {
         const target = (
           window as unknown as { recordingOverlay?: Record<string, (...v: unknown[]) => void> }
         ).recordingOverlay;
-        target?.[name as string]?.(...(values as unknown[]));
+        target?.[name]?.(...values);
       },
       [method, parameters] as const,
     )
@@ -174,29 +145,13 @@ const boxAround = async (locator: unknown, colour: string) => {
   return box;
 };
 
-const captionComposerPage = await browser.newPage({ viewport: VIEWPORT });
-const writeScreenshotWithCaptionBelow = async (
-  screenWithoutCaption: Buffer,
-  captionText: string,
-  outputPath: string,
-) => {
-  await captionComposerPage.setContent(
-    '<body style="margin:0"><img id="screen" style="display:block">' +
-      '<div id="caption" style="background:#111827;color:#fff;font:600 17px system-ui;padding:12px 20px;border-top:4px solid #f59e0b;white-space:pre-line"></div></body>',
-  );
-  await captionComposerPage.evaluate(
-    async ([imageBase64, text]) => {
-      const screen = document.getElementById("screen") as HTMLImageElement;
-      screen.src = `data:image/png;base64,${imageBase64}`;
-      await screen.decode();
-      (document.getElementById("caption") as HTMLElement).textContent = text;
-    },
-    [screenWithoutCaption.toString("base64"), captionText] as const,
-  );
-  await captionComposerPage.screenshot({ path: outputPath, fullPage: true });
-};
-
-await page.goto(app.baseUrl, { timeout: app.elementTimeoutMs });
+const firstRecordedStep = spec.steps[0];
+const firstSavedAction = scriptFile.steps.find(
+  (entry: { stepHash: string }) => entry.stepHash === firstRecordedStep?.stepHash,
+)?.actions[0];
+if (firstSavedAction?.kind !== "navigate") {
+  await page.goto(app.baseUrl, { timeout: app.elementTimeoutMs });
+}
 const actionContext = {
   page,
   projectDirectory,
@@ -215,9 +170,10 @@ for (const step of spec.steps) {
     break;
   }
   const heading = `Step ${step.number} of ${spec.steps.length} · ${step.text}`;
-  stepStartSeconds[step.number] = Math.round((Date.now() - videoStartedAtMs) / 100) / 10;
+  const startMs = elapsedMs();
+  stepStartSeconds[step.number] = Math.round(startMs / 100) / 10;
   await overlay("clearBoxes");
-  await overlay("caption", heading);
+  captions.push({ startMs, text: heading });
   await page.waitForTimeout(READING_PAUSE_MS);
 
   for (const action of saved.actions) {
@@ -231,7 +187,7 @@ for (const step of spec.steps) {
           await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 25 });
       }
     }
-    await overlay("caption", `${heading}\n→ ${describeScriptAction(action)}`);
+    captions.push({ startMs: elapsedMs(), text: `${heading}\n→ ${describeScriptAction(action)}` });
     await page.waitForTimeout(600);
     const outcome = await performScriptAction(actionContext, action);
     if (outcome.outcome !== "performed") {
@@ -257,63 +213,25 @@ for (const step of spec.steps) {
   }
   const stepFileName = `step-${String(step.number).padStart(2, "0")}`;
   const stepCaption = `${heading}\n${results.join("\n")}`;
-  await overlay("caption", stepCaption);
+  captions.push({ startMs: elapsedMs(), text: stepCaption, stepFileName });
   await page.waitForTimeout(300);
-  await overlay("captionVisible", false);
-  const screenWithoutCaption = await page.screenshot();
-  const stepPicturesToWrite = [
-    { width: STEP_PICTURE_WIDTH, quality: "5", fileName: `${stepFileName}.jpg` },
-    { width: LARGE_STEP_PICTURE_WIDTH, quality: "4", fileName: `${stepFileName}-large.jpg` },
-  ];
-  for (const picture of stepPicturesToWrite) {
-    execFileSync(
-      "ffmpeg",
-      [
-        "-y",
-        "-loglevel",
-        "error",
-        "-f",
-        "image2pipe",
-        "-i",
-        "pipe:0",
-        "-vf",
-        `scale=${picture.width}:-1`,
-        "-q:v",
-        picture.quality,
-        join(recordingInProgressDirectory, "step-pictures", picture.fileName),
-      ],
-      { input: screenWithoutCaption },
-    );
-  }
-  await overlay("captionVisible", true);
-  await writeScreenshotWithCaptionBelow(
-    screenWithoutCaption,
-    stepCaption,
-    join(recordingInProgressDirectory, "steps", `${stepFileName}.png`),
-  );
+  await page.screenshot({ path: join(recordingInProgressDirectory, `${stepFileName}.png`) });
   await page.waitForTimeout(READING_PAUSE_MS + 400);
   if (failed) break;
 }
 
 await context.close();
-await browser.close();
-
-const rawVideo = readdirSync(recordingInProgressDirectory).find((name) => name.endsWith(".webm"));
-if (rawVideo) {
-  renameSync(
-    join(recordingInProgressDirectory, rawVideo),
-    join(recordingInProgressDirectory, "flow.webm"),
-  );
-  execFileSync("ffmpeg", [
-    "-y",
-    "-loglevel",
-    "error",
-    "-i",
-    join(recordingInProgressDirectory, "flow.webm"),
-    ...COMPRESSED_VIDEO_ENCODING,
-    join(recordingInProgressDirectory, "flow.mp4"),
-  ]);
-  rmSync(join(recordingInProgressDirectory, "flow.webm"));
+try {
+  const composer = await browser.newPage({ viewport: VIEWPORT, offline: true });
+  await composeSavedFlowFrames({
+    composer,
+    directory: recordingInProgressDirectory,
+    rawVideoPath: await video.path(),
+    captions,
+  });
+  await video.delete();
+} finally {
+  await browser.close();
 }
 const recordingResult = failed ? `FAILED: ${failed}` : `PASSED: ${spec.steps.length} steps`;
 writeFileSync(join(recordingInProgressDirectory, "result.txt"), `${recordingResult}\n`);

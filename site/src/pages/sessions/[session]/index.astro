@@ -2,11 +2,13 @@
 import { getCollection, render } from "astro:content";
 import FindingList from "../../../components/FindingList.astro";
 import SessionAppLinks from "../../../components/SessionAppLinks.astro";
+import SessionRecordingReview from "../../../components/SessionRecordingReview.astro";
 import StatusBadge from "../../../components/StatusBadge.astro";
 import { readMarkdownTitle } from "../../../data/markdown-title.ts";
 import { listSessionAppLinks } from "../../../data/session-app-links.ts";
 import { formatSessionDateRange } from "../../../data/session-dates.ts";
 import { FLOW_RESULT_STATUS_LABELS, readSessionFlowResults } from "../../../data/session-flow-results.ts";
+import { readSessionRecordings } from "../../../data/session-recordings.ts";
 import { formatSessionTokenUsage, readSessionRunTokenUsage } from "../../../data/session-token-usage.ts";
 import ViewModeToggle from "../../../components/ViewModeToggle.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
@@ -25,6 +27,7 @@ const flowTitles = new Map(
   (await getCollection("flows")).map((flow) => [flow.id, readMarkdownTitle(flow.body, flow.id)]),
 );
 const results = await readSessionFlowResults(session.id);
+const recordings = readSessionRecordings(session.id);
 const runTokenUsage = readSessionRunTokenUsage(session.id);
 const apps = [...new Set(results.map((result) => result.app))];
 const findingNumber = (findingName: string) => findingName.split("-")[0] ?? findingName;
@@ -41,6 +44,8 @@ const { data } = session;
   </p>
 
   <div class="prose"><Content /></div>
+
+  {recordings.length > 0 && <SessionRecordingReview recordings={recordings} />}
 
   <h2>Results</h2>
   {
