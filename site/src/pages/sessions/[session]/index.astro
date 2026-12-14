@@ -2,10 +2,12 @@
 import { getCollection, render } from "astro:content";
 import FindingList from "../../../components/FindingList.astro";
 import SessionAppLinks from "../../../components/SessionAppLinks.astro";
+import SessionComparisons from "../../../components/SessionComparisons.astro";
 import SessionRecordingReview from "../../../components/SessionRecordingReview.astro";
 import StatusBadge from "../../../components/StatusBadge.astro";
 import { readMarkdownTitle } from "../../../data/markdown-title.ts";
 import { listSessionAppLinks } from "../../../data/session-app-links.ts";
+import { readSessionComparisons } from "../../../data/session-comparisons.ts";
 import { formatSessionDateRange } from "../../../data/session-dates.ts";
 import { FLOW_RESULT_STATUS_LABELS, readSessionFlowResults } from "../../../data/session-flow-results.ts";
 import { readSessionRecordings } from "../../../data/session-recordings.ts";
@@ -28,6 +30,7 @@ const flowTitles = new Map(
 );
 const results = await readSessionFlowResults(session.id);
 const recordings = readSessionRecordings(session.id);
+const comparisons = readSessionComparisons(session.id);
 const runTokenUsage = readSessionRunTokenUsage(session.id);
 const apps = [...new Set(results.map((result) => result.app))];
 const findingNumber = (findingName: string) => findingName.split("-")[0] ?? findingName;
@@ -43,7 +46,10 @@ const { data } = session;
     {runTokenUsage.length > 0 && <span> · {formatSessionTokenUsage(runTokenUsage)}</span>}
   </p>
 
+  {comparisons.length > 0 && <p><a href="#comparisons">Compare expected and produced results</a></p>}
   <div class="prose"><Content /></div>
+
+  {comparisons.length > 0 && <SessionComparisons comparisons={comparisons} />}
 
   {recordings.length > 0 && <SessionRecordingReview recordings={recordings} />}
 

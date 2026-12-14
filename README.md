@@ -62,6 +62,7 @@ node ../tools/record-saved-flow-video.ts specs/shop/place-an-order.md sessions/2
 - `specs/<app>/<flow>.md`: the flows.
 - `sessions/<session>/session.md` and `flow-results.json`: one test session and the result of each flow. Findings and notes are markdown files in `findings/` and `notes/`. In `session.md`, `appPullRequest` (one address) and `appTickets` (a list of addresses) name the build that the session ran. The sessions list and the session page show each as a link beside the dates: a GitHub pull request as `PR #12`, a Linear issue as its identifier.
 - `sessions/<session>/recordings/<app>-<flow>/`: what the recorder wrote.
+- `sessions/<session>/comparisons.json`: optional [line-by-line comparisons](docs/session-comparisons.md) of expected and produced results.
 - `sessions/<session>/token-usage.json`: optional. A list with `run` and `totalTokens` for each run of the session, for example `[{ "run": "Run 1", "totalTokens": 8900000 }]`. The session page shows the sum and each run beside the dates.
 - `flow-site.json`: the site name, and the workflows that group flows on the Overview. `headerLogo` (`file` and `alt`) shows a picture from the project directory in place of the site name. `headerLinks` (`label` and `href`) adds links beside it.
 
